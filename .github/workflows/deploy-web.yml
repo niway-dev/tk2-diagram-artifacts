@@ -1,0 +1,52 @@
+name: Deploy Web (tk2.niway.dev)
+
+# Deploys apps/web to tk2.niway.dev (Cloudflare Workers static assets).
+# Trigger: release tags (v*.*.*) or manual workflow_dispatch.
+#
+# Secrets in the `production` GitHub environment:
+#   CLOUDFLARE_API_TOKEN   Account: Workers Scripts Edit, Account Settings Read.
+#                          Zone niway.dev: Zone Read, Workers Routes Edit, DNS Edit.
+#   CLOUDFLARE_ACCOUNT_ID  Cloudflare account ID that owns niway.dev.
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build and deploy tk2.niway.dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - run: bun install --frozen-lockfile
+      - run: bun run verify
+
+      - name: Check required pages exist
+        working-directory: apps/web/dist
+        run: |
+          set -euo pipefail
+          for page in index.html playground/index.html docs/index.html blog/index.html 404.html; do
+            test -s "$page" || { echo "::error::missing $page"; exit 1; }
+          done
+
+      - name: Deploy to Cloudflare Workers
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bunx wrangler deploy
