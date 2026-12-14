@@ -1,0 +1,288 @@
+---
+import { readFileSync } from "node:fs";
+import Tk2Fragment from "../components/Tk2Fragment.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const reportYamlPath = new URL("../../../../bench/latest-report.yaml", import.meta.url);
+const benchmarkReportYaml = readFileSync(reportYamlPath, "utf8").trim();
+const yamlLines = benchmarkReportYaml.split("\n").length;
+
+const reproduceCmd = `# 1. Preview the A/B matrix and verify local CLIs (zero cost)
+bun run bench --dry-run
+
+# 2. Run all 5 fixtures (Hand-written HTML vs With tk2) and compile report
+bun run bench --model claude:sonnet,codex --case all --mode both --report
+
+# 3. Publish the updated YAML snapshot to power /benchmarks
+bun run bench:report bench/results/<run-dir>/results.json --publish`;
+---
+
+<BaseLayout
+  title="Benchmarks — tk2"
+  description="Real-world A/B benchmarks comparing Hand-written HTML vs With tk2 across Claude and Codex — dogfooded and rendered live by @tk2/core."
+  activeNav="benchmarks"
+>
+  <section class="site-section" style="padding-bottom:36px">
+    <div class="bench-eyebrow">Dogfooded report · rendered live by @tk2/core</div>
+    <h1 class="bench-h1">Hand-written HTML vs With tk2</h1>
+    <p class="section-lead">
+      Every KPI, stacked bar chart, and comparison table below is compiled at build time from{" "}
+      <code class="tk-code">bench/latest-report.yaml</code> using{" "}
+      <code class="tk-code">@tk2/core</code> — zero hand-coded charts, zero static screenshots.
+    </p>
+
+    <div class="bench-legend">
+      <div class="surface-card bench-legend-item">
+        <span class="tk-badge" data-tone="muted">Hand-written HTML</span>
+        <p>
+          <strong>Without tk2:</strong> the agent hand-codes a self-contained HTML, CSS, and SVG
+          artifact from scratch.
+        </p>
+      </div>
+      <div class="surface-card bench-legend-item">
+        <span class="tk-badge" data-tone="accent">With tk2</span>
+        <p>
+          <strong>With tk2:</strong> the agent loads <code class="tk-code">skills/tk2/SKILL.md</code>{" "}
+          and pipes compact YAML to <code class="tk-code">tk2 render -</code>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="site-section bench-report-section">
+    <div class="surface-panel">
+      <div class="bench-panel-bar row-between">
+        <div class="bench-panel-title">
+          <span class="bench-live-dot" aria-hidden="true"></span>
+          <span>bench/latest-report.yaml</span>
+          <span class="bench-muted">· {yamlLines} lines of YAML → pure Calma</span>
+        </div>
+        <a class="text-link bench-bar-link" href="#reproduce">Reproduce locally ↓</a>
+      </div>
+      <div class="bench-fragment-body">
+        <Tk2Fragment
+          yaml={benchmarkReportYaml}
+          scopePrefix="bench-"
+          includeHeader={true}
+          includeCaveat={true}
+        />
+      </div>
+    </div>
+  </section>
+
+  <section class="site-section" id="reproduce">
+    <div class="bench-meta-grid">
+      <div class="surface-card bench-meta-card">
+        <div class="row-between" style="flex-wrap:wrap">
+          <h2 style="font-size:22px;margin:0">Reproduce locally</h2>
+          <button
+            type="button"
+            class="btn"
+            style="padding:7px 12px;font-size:13px"
+            data-copy-target="bench-reproduce-cmd"
+          >
+            Copy commands
+          </button>
+        </div>
+        <p class="bench-meta-copy">
+          Runs live against your local <code class="tk-code">claude</code>,{" "}
+          <code class="tk-code">codex</code>, and <code class="tk-code">agy</code> /{" "}
+          <code class="tk-code">gemini</code> CLIs in isolated workspaces, verifies every generated
+          HTML artifact in headless Chromium (728px &amp; 360px, Light &amp; Dark), and compiles a
+          fresh Calma report.
+        </p>
+        <pre class="bench-pre"><code id="bench-reproduce-cmd">{reproduceCmd}</code></pre>
+      </div>
+
+      <div class="surface-card bench-meta-card">
+        <div class="row-between" style="flex-wrap:wrap">
+          <h2 style="font-size:22px;margin:0">Single source of truth</h2>
+          <button
+            type="button"
+            class="btn"
+            style="padding:7px 12px;font-size:13px"
+            data-copy-target="bench-report-yaml"
+          >
+            Copy YAML
+          </button>
+        </div>
+        <p class="bench-meta-copy">
+          This page renders <code class="tk-code">bench/latest-report.yaml</code> directly via{" "}
+          <code class="tk-code">Tk2Fragment</code>. Re-running{" "}
+          <code class="tk-code">bench:report --publish</code> updates the published benchmark report
+          with zero manual markup edits.
+        </p>
+
+        <details class="surface-details bench-yaml-details">
+          <summary>Inspect bench/latest-report.yaml ({yamlLines} lines)</summary>
+          <pre class="bench-pre bench-yaml-pre"><code id="bench-report-yaml">{benchmarkReportYaml}</code></pre>
+        </details>
+
+        <div class="flex-wrap" style="padding-top:4px">
+          <a class="btn btn-primary" href="/playground">Open Playground</a>
+          <a class="btn" href="/docs#blocks">Explore 12 blocks</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .bench-eyebrow {
+    font-family: var(--tk-mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--tk-accent);
+    margin-bottom: 10px;
+  }
+
+  .bench-h1 {
+    margin: 0;
+    font-size: clamp(34px, 3.8vw, 50px);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+
+  .bench-legend {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 20px;
+  }
+
+  .bench-legend-item {
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .bench-legend-item .tk-badge {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .bench-legend-item p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--tk-muted);
+  }
+
+  .bench-legend-item strong {
+    color: var(--tk-fg);
+  }
+
+  .bench-report-section {
+    padding-top: 28px;
+    padding-bottom: 48px;
+  }
+
+  .bench-panel-bar {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--tk-border);
+    background: var(--tk-surface-alt);
+    font-size: 12.5px;
+    flex-wrap: wrap;
+  }
+
+  .bench-panel-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--tk-mono);
+    font-weight: 600;
+    color: var(--tk-fg);
+  }
+
+  .bench-live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--tk-good);
+    flex-shrink: 0;
+  }
+
+  .bench-muted {
+    font-weight: 400;
+    color: var(--tk-muted);
+  }
+
+  .bench-bar-link {
+    font-size: 12.5px;
+    font-weight: 560;
+  }
+
+  .bench-fragment-body {
+    padding: 24px clamp(16px, 2.5vw, 28px) 28px;
+  }
+
+  .bench-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+
+  .bench-meta-card {
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .bench-meta-copy {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--tk-muted);
+  }
+
+  .bench-pre {
+    margin: 0;
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--tk-border);
+    background: var(--tk-surface-alt);
+    font-family: var(--tk-mono);
+    font-size: 12px;
+    line-height: 1.55;
+    overflow-x: auto;
+    color: var(--tk-fg);
+  }
+
+  .bench-yaml-details summary {
+    padding: 11px 14px;
+    cursor: pointer;
+    font-family: var(--tk-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--tk-fg);
+    background: var(--tk-surface-alt);
+    user-select: none;
+  }
+
+  .bench-yaml-pre {
+    border: none;
+    border-top: 1px solid var(--tk-border);
+    border-radius: 0;
+    background: var(--tk-surface);
+    max-height: 340px;
+    overflow: auto;
+  }
+
+  @media (max-width: 860px) {
+    .bench-legend,
+    .bench-meta-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .bench-legend-item {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+  }
+</style>

@@ -24,11 +24,14 @@
     "build": "turbo run build",
     "build:cli": "bun run --filter @tk2/cli build",
     "build:web": "bun run --filter @tk2/web build",
-    "lint": "oxlint packages apps test",
-    "format": "oxfmt packages apps test",
-    "format:check": "oxfmt --check packages apps test",
+    "lint": "oxlint packages apps test bench",
+    "format": "oxfmt packages apps test bench",
+    "format:check": "oxfmt --check packages apps test bench",
     "check-types": "turbo run check-types",
     "test": "bun test packages test",
+    "bench": "bun run bench/run.ts",
+    "bench:visual": "bun run bench/verify-visual.ts",
+    "bench:report": "bun run bench/report.ts",
     "verify": "bun run lint && bun run format:check && bun run check-types && bun run test && bun run build"
   },
   "devDependencies": {
