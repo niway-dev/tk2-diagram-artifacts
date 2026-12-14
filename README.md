@@ -1,7 +1,6 @@
 # tk2-diagram-artifacts
 
 **tk2** (from Southern Quechua *Tiktu* — drawing: creativity and simplicity) is an **agent-first, local-first visual artifact compiler** built on [`pele`](https://github.com/obsidianmd/pele), [Bun](https://bun.sh), and TypeScript 7 (`tsgo`).
-
 **[tk2.niway.dev](https://tk2.niway.dev)** · [npm](https://www.npmjs.com/package/tk2-cli) · [Agent Install](docs/agent-install.md) · [On Your Machine](docs/on-your-machine.md)
 
 Instead of burning thousands of tokens hand-writing HTML or SVG—or dumping walls of Markdown—any AI coding agent pipes ~20 lines of YAML into `tk2 render -` and delivers the compiled file path to its viewer (T3 Code, Threadbear, browser, or PR SVG).

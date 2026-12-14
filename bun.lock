@@ -14,7 +14,7 @@
     },
     "apps/web": {
       "name": "@tk2/web",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@tk2/core": "workspace:*",
         "astro": "catalog:",
@@ -27,7 +27,7 @@
     },
     "packages/cli": {
       "name": "tk2-cli",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "bin": {
         "tk2": "bin/tk2.js",
       },
@@ -48,7 +48,7 @@
     },
     "packages/core": {
       "name": "@tk2/core",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "pele": "catalog:",
         "yaml": "catalog:",
