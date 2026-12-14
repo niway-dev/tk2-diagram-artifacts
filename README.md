@@ -1,6 +1,7 @@
 # tk2-diagram-artifacts
 
 **tk2** (from Southern Quechua *Tiktu* — drawing: creativity and simplicity) is an **agent-first, local-first visual artifact compiler** built on [`pele`](https://github.com/obsidianmd/pele), [Bun](https://bun.sh), and TypeScript 7 (`tsgo`).
+**[tk2.niway.dev](https://tk2.niway.dev)** · [npm](https://www.npmjs.com/package/tk2-cli) · [Agent Install](docs/agent-install.md) · [On Your Machine](docs/on-your-machine.md)
 
 Instead of burning thousands of tokens hand-writing HTML or SVG—or dumping walls of Markdown—any AI coding agent pipes ~20 lines of YAML into `tk2 render -` and delivers the compiled file path to its viewer (T3 Code, Threadbear, browser, or PR SVG).
 
@@ -13,31 +14,40 @@ Instead of burning thousands of tokens hand-writing HTML or SVG—or dumping wal
 | Path | Package / Role |
 | --- | --- |
 | [`packages/core`](packages/core) | `@tk2/core` — pure TypeScript compiler (13 visual blocks + Pele SVG + i18n), shared by CLI and web |
-| [`packages/cli`](packages/cli) | `@tk2/cli` (`tk2`) — agent-first CLI binary & npm package (`render`, `validate`, `schema`, `skills`, `init`, `doctor`) |
+| [`packages/cli`](packages/cli) | `tk2-cli` — agent-first `tk2` CLI, published to npm as [`tk2-cli`](https://www.npmjs.com/package/tk2-cli) (`render`, `validate`, `schema`, `skills`, `init`, `doctor`) |
 | [`packages/config`](packages/config) | `@tk2/config` — shared strict `tsconfig.base.json` (`tsgo`-compatible) |
 | [`skills/tk2`](skills/tk2/SKILL.md) | Public agent skill with Visual Decision Matrix and ADE delivery rules |
 | [`apps/web`](apps/web) | Astro 5 site — Home, live client-side YAML playground (zero backend), and docs |
 | [`examples`](examples) | Canonical YAML specs verified against `@tk2/core` |
 | [`docs`](docs) | Single source of truth for CLI, agent workflow, block reference, and ADRs |
 
-## Quick start
+## Install
 
-Requires [Bun](https://bun.sh) >= 1.4.
+Requires Node.js >= 20 or Bun >= 1.4.5.
+
+```bash
+npm i -g tk2-cli       # or: bun add -g tk2-cli
+tk2 skills install     # installs /tk2 globally for your agents
+tk2 doctor             # verifies runtime, Pele rendering, skill & PATH
+```
+
+Now your agent uses `tk2` automatically for visual briefs, or you can invoke `/tk2` after any long answer to turn it into a diagram, table, wireframe, or annotated screenshot. (Optional per-repo pointer: `tk2 init`.)
+
+`tk2` has two runtime dependencies (`pele`, `yaml`), **zero postinstall scripts**, and makes **zero network calls** at runtime.
+
+**Using an AI agent?** Have it clone this repo into a temporary directory, audit it against [docs/on-your-machine.md](docs/on-your-machine.md), and wait for your approval before installing. The copy-paste prompt is on [tk2.niway.dev](https://tk2.niway.dev), and the full procedure is [docs/agent-install.md](docs/agent-install.md).
+
+## Developing from source
+
+For contributors. Requires [Bun](https://bun.sh) >= 1.4.5.
 
 ```bash
 bun install
 bun run verify     # oxlint + oxfmt --check + tsgo + bun test + turbo build
-bun run build      # compiles packages/cli/dist/tk2 and apps/web
+bun run build      # compiles packages/cli/dist/cli.js and apps/web
+./scripts/install-local.sh   # links the local build as tk2 and the global /tk2 skill (--uninstall to remove)
+tk2 doctor
 ```
-
-Install globally once so `/tk2` works across every repo (zero per-project setup):
-
-```bash
-./scripts/install-local.sh   # builds CLI + symlinks ~/.local/bin/tk2 and global /tk2 skill
-tk2 doctor                   # verifies runtime, Pele rendering, global skill, and PATH
-```
-
-Now your agent uses `tk2` automatically for visual briefs, or you can invoke `/tk2` after any long answer to turn it into a diagram, table, wireframe, or annotated screenshot. (Optional per-repo pointer: `tk2 init`.)
 
 ## CLI examples
 
@@ -65,6 +75,9 @@ tk2 schema annotate
 
 ## Documentation
 
+- [Agent Install](docs/agent-install.md) — audit-first install procedure for coding agents
+- [On Your Machine](docs/on-your-machine.md) — what `tk2` installs, runs, reads, writes, and sends
+- [Releasing](docs/releasing.md) — how `tk2` is published to npm
 - [CLI Reference](docs/cli.md) — commands, flags, versioned JSON schemas, exit codes
 - [Agent-First Guide](docs/agents.md) — workflow, token math, `tk2 init` managed block, ADE delivery matrix
 - [Blocks & Visual Decision Matrix](docs/blocks.md) — when to pick each block + YAML snippets for all 13 blocks

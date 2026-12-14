@@ -1,9 +1,42 @@
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { delimiter, isAbsolute, join } from "node:path";
 import { renderStandaloneSvg } from "@tk2/core";
 import { HELP_TEXT, parseFlags } from "../args.ts";
 import { CliError, SCHEMA_DOCTOR_RESULT, type DoctorCheck, type DoctorResult } from "../formats.ts";
+
+const MIN_NODE_MAJOR = 20;
+
+function findExecutableOnPath(name: string): string | null {
+  const names = process.platform === "win32" ? [`${name}.cmd`, `${name}.exe`, name] : [name];
+  for (const dir of (process.env.PATH ?? "").split(delimiter)) {
+    if (dir === "" || !isAbsolute(dir)) continue;
+    for (const candidate of names) {
+      const full = join(dir, candidate);
+      try {
+        if (statSync(full).isFile()) return full;
+      } catch {
+        // not in this directory
+      }
+    }
+  }
+  return null;
+}
+
+function checkRuntime(): DoctorCheck {
+  if (typeof Bun !== "undefined") {
+    return { name: "runtime", ok: true, detail: `Bun ${Bun.version}` };
+  }
+  const major = Number.parseInt(process.versions.node.split(".")[0] ?? "0", 10);
+  return {
+    name: "runtime",
+    ok: major >= MIN_NODE_MAJOR,
+    detail:
+      major >= MIN_NODE_MAJOR
+        ? `Node ${process.version}`
+        : `Node ${process.version} (tk2 needs Node >= ${MIN_NODE_MAJOR})`,
+  };
+}
 
 export function runDoctor(argv: string[]): DoctorResult | string {
   const parsed = parseFlags(argv, {
@@ -24,13 +57,8 @@ export function runDoctor(argv: string[]): DoctorResult | string {
 
   const checks: DoctorCheck[] = [];
 
-  // 1. Bun runtime check
-  const bunVersion = typeof Bun !== "undefined" ? Bun.version : null;
-  checks.push({
-    name: "bun-runtime",
-    ok: bunVersion !== null,
-    detail: bunVersion ? `Bun ${bunVersion}` : "Bun runtime not detected",
-  });
+  // 1. Runtime check (Bun or Node >= 20)
+  checks.push(checkRuntime());
 
   // 2. Pele SVG rendering smoke test
   try {
@@ -67,11 +95,12 @@ export function runDoctor(argv: string[]): DoctorResult | string {
   });
 
   // 4. tk2 binary in PATH
-  const tk2Path = typeof Bun !== "undefined" ? Bun.which("tk2") : null;
+  const tk2Path = findExecutableOnPath("tk2");
   checks.push({
     name: "tk2-in-path",
     ok: tk2Path !== null,
-    detail: tk2Path ?? "tk2 not found in PATH (run 'scripts/install-local.sh')",
+    detail:
+      tk2Path ?? "tk2 not found in PATH (run 'npm i -g tk2-cli' or 'scripts/install-local.sh')",
   });
 
   return {

@@ -378,7 +378,7 @@ blocks:
     const byName = new Map(
       payload.checks.map((c: { name: string; ok: boolean; detail: string }) => [c.name, c]),
     );
-    expect(byName.get("bun-runtime")?.ok).toBe(true);
+    expect(byName.get("runtime")?.ok).toBe(true);
     expect(byName.get("pele-render")?.ok).toBe(true);
     expect(byName.has("skill-installed")).toBe(true);
     expect(byName.has("tk2-in-path")).toBe(true);
@@ -395,7 +395,10 @@ blocks:
 
     const verRes = runTk2(["--version"]);
     expect(verRes.exitCode).toBe(0);
-    expect(verRes.stdout.trim()).toMatch(/^tk2 \d+\.\d+\.\d+/);
+    const pkg = JSON.parse(
+      readFileSync(join(REPO_ROOT, "packages", "cli", "package.json"), "utf8"),
+    ) as { version: string };
+    expect(verRes.stdout.trim()).toBe(`tk2 ${pkg.version}`);
 
     const unknownRes = runTk2(["nonexistent"]);
     expect(unknownRes.exitCode).toBe(2);

@@ -1,29 +1,62 @@
 {
-  "name": "@tk2/cli",
+  "name": "tk2-cli",
   "version": "0.2.0",
-  "description": "Agent-first CLI for compiling tk2 YAML specs into Calma visual artifacts.",
+  "private": false,
+  "description": "Agent-first, local-first CLI for compiling compact YAML specs into Calma visual artifacts, UI wireframes, annotated screenshots, and Pele diagrams.",
   "license": "MIT",
   "type": "module",
+  "homepage": "https://tk2.niway.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/niway-dev/tk2-diagram-artifacts.git",
+    "directory": "packages/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/niway-dev/tk2-diagram-artifacts/issues"
+  },
+  "keywords": [
+    "cli",
+    "ai",
+    "agent",
+    "diagrams",
+    "mermaid",
+    "pele",
+    "svg",
+    "html",
+    "wireframe",
+    "visual-artifacts",
+    "yaml"
+  ],
   "bin": {
-    "tk2": "./bin/tk2.js"
+    "tk2": "bin/tk2.js"
   },
   "files": [
-    "bin/",
-    "src/",
-    "dist/tk2",
-    "README.md"
+    "bin/tk2.js",
+    "dist/cli.js",
+    "skills/tk2/SKILL.md",
+    "README.md",
+    "LICENSE"
   ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "dev": "bun run src/cli.ts",
     "check-types": "tsgo --noEmit",
     "test": "bun test src",
-    "build": "bun build src/cli.ts --compile --outfile dist/tk2"
+    "build": "bun run scripts/build.ts"
   },
   "dependencies": {
-    "@tk2/core": "workspace:*"
+    "pele": "^1.13.0",
+    "yaml": "^2.7.1"
   },
   "devDependencies": {
     "@tk2/config": "workspace:*",
+    "@tk2/core": "workspace:*",
     "@types/bun": "catalog:",
     "@typescript/native-preview": "catalog:"
   }

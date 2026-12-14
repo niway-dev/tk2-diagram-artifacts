@@ -1,3 +1,5 @@
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { HELP_TEXT } from "./args.ts";
 import { runDoctor } from "./commands/doctor.ts";
 import { runGrid } from "./commands/grid.ts";
@@ -89,7 +91,14 @@ export async function runCli(argv: string[]): Promise<number> {
   }
 }
 
-if (import.meta.main) {
+// Auto-run only when this file is the entry point. bin/tk2.js imports runCli
+// itself, so process.argv[1] is the launcher there and nothing runs twice.
+const isMain =
+  typeof import.meta.main === "boolean"
+    ? import.meta.main
+    : process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isMain) {
   const code = await runCli(process.argv.slice(2));
   process.exit(code);
 }

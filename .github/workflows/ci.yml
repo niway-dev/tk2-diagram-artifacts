@@ -20,6 +20,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
@@ -29,3 +33,9 @@ jobs:
 
       - name: Run verify gate
         run: bun run verify
+
+      # Packs packages/cli from a fresh build and installs it offline with only Node on PATH.
+      - name: Verify the npm tarball offline
+        run: |
+          bun run build:cli
+          scripts/verify-package.sh

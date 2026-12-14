@@ -3,8 +3,13 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/bench/latest-report.yaml"],
-      "outputs": ["dist/**"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/bench/latest-report.yaml",
+        "$TURBO_ROOT$/skills/tk2/SKILL.md",
+        "$TURBO_ROOT$/LICENSE"
+      ],
+      "outputs": ["dist/**", "skills/**", "LICENSE"]
     },
     "check-types": {
       "dependsOn": ["^build"]
