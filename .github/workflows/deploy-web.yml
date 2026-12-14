@@ -1,7 +1,8 @@
 name: Deploy Web (tk2.niway.dev)
 
 # Deploys apps/web to tk2.niway.dev (Cloudflare Workers static assets).
-# Trigger: release tags (v*.*.*) or manual workflow_dispatch.
+# Trigger: manual workflow_dispatch only. Automated release deploys run inside release-please.yml
+# right after verify-release so each tagged release deploys Cloudflare Workers once instead of twice.
 #
 # Secrets in the `production` GitHub environment:
 #   CLOUDFLARE_API_TOKEN   Account: Workers Scripts Edit, Account Settings Read.
@@ -9,8 +10,6 @@ name: Deploy Web (tk2.niway.dev)
 #   CLOUDFLARE_ACCOUNT_ID  Cloudflare account ID that owns niway.dev.
 
 on:
-  push:
-    tags: ["v*.*.*"]
   workflow_dispatch:
 
 permissions:
