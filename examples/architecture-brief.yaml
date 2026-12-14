@@ -1,0 +1,135 @@
+eyebrow: "architecture brief · v2"
+title: "¿Qué cambia en la arquitectura para soportar sync + SSO?"
+subtitle: "Evolucionamos 2 servicios existentes, sumamos un worker de sync y dejamos SSO en Fase 2 porque casi duplica el bundle."
+blocks:
+  - kind: kpis
+    items:
+      - label: "Piezas nuevas"
+        value: "1 worker"
+        note: "Sync coordinator en edge"
+        tone: accent
+      - label: "Overhead SQLite vs ORM"
+        value: "3.7×"
+        note: "Más rápido en SQL directo"
+        tone: good
+      - label: "Costo bundle SSO"
+        value: "+890 KB"
+        note: "Diferido a Fase 2"
+        tone: warn
+
+  - kind: grid
+    title: "Inventario de piezas"
+    columns: 3
+    items:
+      - title: "API Gateway"
+        badge: "Evoluciona"
+        tone: accent
+        body: "Agrega endpoint de deltas autenticados por workspace."
+      - title: "Sync Coordinator"
+        badge: "Nuevo"
+        tone: good
+        body: "Ordena operaciones por ítem y emite snapshots incrementales."
+      - title: "SSO Enterprise"
+        badge: "Fase 2"
+        tone: muted
+        body: "SAML/OIDC desacoplado en paquete aparte para no inflar el core."
+    unchangedLabel: "Sin cambios:"
+    unchanged:
+      - "Auth básica"
+      - "Billing"
+      - "Storage de adjuntos"
+
+  - kind: diagram
+    title: "Flujo de una operación offline"
+    highlight: [Coord]
+    dashed: [Fallback]
+    source: |
+      flowchart LR
+        Client[Cliente local] --> Gateway[API Gateway]
+        Gateway --> Coord[Sync Coordinator]
+        Coord --> DB[(SQLite / D1)]
+        Coord -. conflicto de campo .-> Fallback[Cola de revisión]
+    caption: "Ruta sólida: camino normal. Ruta punteada: solo cuando dos usuarios editan el mismo campo offline."
+
+  - kind: metrics
+    title: "Benchmarks clave"
+    groups:
+      - title: "Tamaño del bundle cliente"
+        hint: "KB · menos es mejor"
+        max: 2000
+        items:
+          - label: "Core actual"
+            value: 938
+            display: "938 KB"
+          - label: "Core + Sync"
+            highlight: true
+            display: "1,184 KB"
+            segments:
+              - value: 938
+                label: "Core"
+                tone: neutral
+              - value: 246
+                label: "+Sync"
+                tone: accent
+          - label: "Core + Sync + SSO"
+            display: "2,074 KB"
+            segments:
+              - value: 938
+                label: "Core"
+                tone: neutral
+              - value: 246
+                label: "+Sync"
+                tone: accent
+              - value: 890
+                label: "+SSO"
+                tone: warn
+      - title: "Latencia por query JS"
+        hint: "µs · menos es mejor"
+        max: 12
+        style: ruler
+        items:
+          - label: "SQL directo"
+            value: 2.5
+            display: "2.5 µs"
+            highlight: true
+            tone: good
+          - label: "ORM ligero"
+            value: 9.3
+            display: "9.3 µs"
+            tone: warn
+
+  - kind: table
+    title: "Comparativa de opciones para Fase 1"
+    highlightRows: [2]
+    markdown: |
+      | Opción | Complejidad | Impacto en bundle | Estado |
+      | --- | --- | ---: | --- |
+      | 2A · Incluir SSO ahora | Alta | +1,136 KB | [warn:Riesgo] |
+      | **2B · Solo Sync + SQL directo** | **Baja** | **+246 KB** | [ok:Recomendada] |
+      | 2C · Reescribir con ORM nuevo | Media | +410 KB | [muted:Descartada] |
+
+  - kind: callout
+    title: "Hallazgo crítico: no mezclar SSO en el bundle inicial"
+    body: "Empaquetar SAML/OIDC en Fase 1 añade 890 KB al cliente base para menos del 5% de los usuarios iniciales. Aislarlo en un subpaquete mantiene el arranque rápido."
+    tone: warn
+    badge: "Riesgo"
+
+  - kind: copybox
+    title: "Comando para compilar este brief localmente"
+    content: "tk2 render examples/architecture-brief.yaml --standalone -o /tmp/brief.html"
+
+  - kind: decision
+    title: "Aprobación pendiente"
+    question: "¿Confirmamos arrancar Fase 1 con la opción 2B (Sync Coordinator + SQL directo) y mover SSO a Fase 2?"
+    options:
+      - label: "Opción 2B"
+        detail: "Menor bundle y 3.7× menos overhead en queries."
+        recommended: true
+      - label: "Opción 2A"
+        detail: "Incluye SSO desde el día 1 asumiendo +890 KB."
+    deliverables:
+      - "PR 1: Sync Coordinator"
+      - "PR 2: Migración SQL directo"
+      - "RFC: Paquete SSO Fase 2"
+
+caveat: "Ejemplo ilustrativo para demostrar los bloques de tk2-diagram-artifacts."

@@ -1,0 +1,54 @@
+eyebrow: "tk2 · offline-sync"
+title: "¿Cómo sincronizar notas offline sin pisar cambios?"
+subtitle: "Enviar operaciones por ítem (CRDT) conserva ediciones paralelas sin bloquear al usuario."
+blocks:
+  - kind: diagram
+    highlight: [Merge]
+    dashed: [Manual]
+    source: |
+      flowchart LR
+        Local[Cliente local] --> Delta[Delta por ítem] --> Merge[Merge CRDT] --> Sync[Estado sincronizado]
+        Merge -. mismo campo .-> Manual[Revisión manual]
+        Manual -. resuelto .-> Sync
+
+  - kind: compare
+    columns:
+      - title: "Último gana (LWW)"
+        badge: "Riesgo"
+        tone: warn
+        items:
+          - "+ Simple: gana la escritura más reciente."
+          - "- Una edición offline puede borrar cambios ajenos."
+      - title: "Merge por ítem"
+        badge: "Recomendado"
+        recommended: true
+        items:
+          - "+ Fusiona campos editados en paralelo."
+          - "- Requiere reloj lógico e ID estable por ítem."
+
+  - kind: metrics
+    groups:
+      - title: "Pérdida de ediciones"
+        hint: "menos es mejor"
+        max: 10
+        items:
+          - label: "Último gana"
+            value: 8
+            display: "8/10"
+          - label: "Merge por ítem"
+            value: 1
+            display: "1/10"
+            highlight: true
+      - title: "Complejidad"
+        hint: "menos es mejor"
+        max: 10
+        items:
+          - label: "Último gana"
+            value: 2
+            display: "2/10"
+          - label: "Merge por ítem"
+            value: 6
+            display: "6/10"
+            highlight: true
+
+caveat: "Ejemplo ilustrativo para tk2."
