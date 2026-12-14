@@ -1,0 +1,190 @@
+# CLI Reference
+
+`tk2` is a non-interactive, local-first CLI designed for AI agents and scripts. Every command emits a single deterministic, versioned JSON object to `stdout` (unless `-o -` explicitly requests raw HTML/SVG) and uses stable exit codes.
+
+## Global rules
+
+- **Zero prompts:** Every behavior is controlled by explicit flags or stdin.
+- **No stdout pollution:** Raw HTML/SVG is written to disk and referenced by `path` in JSON unless `-o -` is passed.
+- **Help & version:** `tk2 --help`, `tk2 <command> --help`, and `tk2 --version` never touch disk or network.
+
+## Commands
+
+### `tk2 render <file|->`
+
+Compiles a YAML or JSON `ArtifactSpec` (or a raw `.mmd` Mermaid file when `--format svg` is used) into Calma HTML or themed standalone SVG.
+
+```bash
+# Pipe YAML from stdin (default: embed-ready HTML in temp file)
+tk2 render - < examples/offline-sync.yaml
+
+# Standalone browser page with Light/Dark toggle
+tk2 render examples/architecture-brief.yaml --standalone -o /tmp/brief.html
+
+# Themed standalone SVG for PRs or Markdown docs
+tk2 render examples/uml-sequence.yaml --format svg --theme light -o /tmp/sequence.svg
+```
+
+| Flag | Values | Default | Description |
+| --- | --- | --- | --- |
+| `-o, --output` | `<path>` \| `-` | temp file | Output file path. Pass `-` to write raw HTML/SVG directly to `stdout`. |
+| `--format` | `html` \| `svg` | `html` | Output format. `svg` renders the first `diagram` block (or a raw `.mmd` input). |
+| `--standalone` | boolean | `false` | Adds full-page Calma canvas padding and a Light/Dark toggle button. |
+| `--theme` | `auto` \| `light` \| `dark` | spec `theme` or `auto` | Color theme (`svg` defaults to `light`). |
+| `--lang` | `en` \| `es` \| `pt` \| `fr` | spec `lang` or `en` | Overrides UI chrome language (`Copy`, `Recommended`, `Unchanged`, `Action`, etc.). |
+
+Success payload (`tk2.render-result/1`):
+
+```json
+{
+  "schema": "tk2.render-result/1",
+  "path": "/tmp/tk2-a1b2c3.html",
+  "format": "html",
+  "theme": "auto",
+  "lang": "en",
+  "blocks": 3,
+  "diagrams": 1,
+  "bytes": 28410
+}
+```
+
+### `tk2 validate <file|->`
+
+Parses and validates a spec without rendering HTML or SVG. Useful in CI or pre-flight checks.
+
+```bash
+tk2 validate examples/comparison-table.yaml
+```
+
+Success payload (`tk2.validate-result/1`):
+
+```json
+{
+  "schema": "tk2.validate-result/1",
+  "ok": true,
+  "blocks": 3,
+  "diagrams": 0,
+  "lang": "en"
+}
+```
+
+On invalid input, exits with code `2` and emits `tk2.error/1` with `issues[]`.
+
+### `tk2 schema [block]`
+
+Prints the compact spec grammar for all 12 blocks or a single block (e.g., `tk2 schema table`, `tk2 schema diagram`). Designed so agents fetch one block's fields on demand without loading full documentation.
+
+```bash
+tk2 schema
+tk2 schema metrics
+```
+
+Success payload (`tk2.schema-result/1`):
+
+```json
+{
+  "schema": "tk2.schema-result/1",
+  "blocks": ["metrics"],
+  "locales": ["en", "es", "pt", "fr"],
+  "tones": ["neutral", "accent", "good", "warn", "muted"],
+  "spec": { "...": "..." }
+}
+```
+
+### `tk2 skills install`
+
+Installs the public `skills/tk2/SKILL.md` skill into an agent skills directory.
+
+```bash
+tk2 skills install --global
+tk2 skills install --project
+```
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--global` | default | Installs into `~/.agents/skills/tk2/SKILL.md`. |
+| `--project` | `false` | Installs into `./.agents/skills/tk2/SKILL.md` in the current repo. |
+| `--force` | `false` | Overwrites an existing installed skill file. |
+
+Success payload (`tk2.skills-result/1`):
+
+```json
+{
+  "schema": "tk2.skills-result/1",
+  "installed": true,
+  "scope": "global",
+  "path": "/home/user/.agents/skills/tk2/SKILL.md"
+}
+```
+
+### `tk2 init`
+
+Idempotently writes or updates a managed `<!-- tk2:begin --> ... <!-- tk2:end -->` trigger pointer in `AGENTS.md` or `CLAUDE.md`. Re-running `tk2 init` updates only the managed block without touching surrounding instructions.
+
+```bash
+tk2 init
+tk2 init --file CLAUDE.md
+```
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--file` | `AGENTS.md` | Target instruction file (`AGENTS.md`, `CLAUDE.md`, or custom path). |
+
+Success payload (`tk2.init-result/1`):
+
+```json
+{
+  "schema": "tk2.init-result/1",
+  "path": "/path/to/repo/AGENTS.md",
+  "action": "updated"
+}
+```
+
+### `tk2 doctor`
+
+Checks local runtime health: Bun/Node availability, `@tk2/core` + Pele SVG render sanity check, `tk2` binary on `PATH`, and installed skill status.
+
+```bash
+tk2 doctor
+```
+
+Success payload (`tk2.doctor-result/1`):
+
+```json
+{
+  "schema": "tk2.doctor-result/1",
+  "ok": true,
+  "checks": [
+    { "name": "runtime", "ok": true, "detail": "bun 1.4.5" },
+    { "name": "pele", "ok": true, "detail": "flowchart SVG rendered" },
+    { "name": "skill", "ok": true, "detail": "/home/user/.agents/skills/tk2/SKILL.md" }
+  ]
+}
+```
+
+## Error schema (`tk2.error/1`)
+
+All failures emit a single JSON object with a stable `code` and optional structured `issues[]` so an agent can repair invalid YAML in one retry:
+
+```json
+{
+  "schema": "tk2.error/1",
+  "code": "VALIDATION_ERROR",
+  "message": "Invalid tk2 spec",
+  "issues": [
+    {
+      "path": "blocks[0].source",
+      "message": "required non-empty Mermaid/Pele diagram source",
+      "hint": "e.g. flowchart LR, sequenceDiagram, stateDiagram-v2, erDiagram"
+    }
+  ]
+}
+```
+
+## Exit codes
+
+| Code | Meaning | Typical cause |
+| --- | --- | --- |
+| `0` | Success | Command completed and emitted `tk2.<cmd>-result/1`. |
+| `1` | Runtime / I/O error | Missing input file, unwritable output path, or Pele render failure. |
+| `2` | Usage / validation error | Unknown flag, malformed YAML/JSON, or `SpecValidationError`. |

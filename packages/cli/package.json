@@ -1,0 +1,30 @@
+{
+  "name": "@tk2/cli",
+  "version": "0.1.0",
+  "description": "Agent-first CLI for compiling tk2 YAML specs into Calma visual artifacts.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "tk2": "./bin/tk2.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "dist/tk2",
+    "README.md"
+  ],
+  "scripts": {
+    "dev": "bun run src/cli.ts",
+    "check-types": "tsgo --noEmit",
+    "test": "bun test src",
+    "build": "bun build src/cli.ts --compile --outfile dist/tk2"
+  },
+  "dependencies": {
+    "@tk2/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@tk2/config": "workspace:*",
+    "@types/bun": "catalog:",
+    "@typescript/native-preview": "catalog:"
+  }
+}

@@ -1,4 +1,9 @@
 node_modules/
 dist/
+.turbo/
+.astro/
+*.tsbuildinfo
 *.log
 .DS_Store
+.env
+!.env.example

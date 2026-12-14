@@ -1,4 +1,5 @@
 eyebrow: "architecture brief · v2"
+lang: es
 title: "¿Qué cambia en la arquitectura para soportar sync + SSO?"
 subtitle: "Evolucionamos 2 servicios existentes, sumamos un worker de sync y dejamos SSO en Fase 2 porque casi duplica el bundle."
 blocks:
@@ -86,7 +87,6 @@ blocks:
       - title: "Latencia por query JS"
         hint: "µs · menos es mejor"
         max: 12
-        style: ruler
         items:
           - label: "SQL directo"
             value: 2.5
@@ -102,15 +102,15 @@ blocks:
     title: "Comparativa de opciones para Fase 1"
     highlightRows: [2]
     markdown: |
-      | Opción | Complejidad | Impacto en bundle | Estado |
+      | Opción | Paquete / módulo | Impacto en bundle | Estado |
       | --- | --- | ---: | --- |
-      | 2A · Incluir SSO ahora | Alta | +1,136 KB | [warn:Riesgo] |
-      | **2B · Solo Sync + SQL directo** | **Baja** | **+246 KB** | [ok:Recomendada] |
-      | 2C · Reescribir con ORM nuevo | Media | +410 KB | [muted:Descartada] |
+      | 2A · Incluir SSO ahora | `@app/sync` + `@app/sso` | +1,136 KB | [warn:Riesgo] |
+      | **2B · Solo Sync + SQL directo** | `sync_ops` vía `bun:sqlite` | **+246 KB** | [ok:Recomendada] |
+      | 2C · Reescribir con ORM nuevo | `orm-client` + migraciones | +410 KB | [muted:Descartada] |
 
   - kind: callout
     title: "Hallazgo crítico: no mezclar SSO en el bundle inicial"
-    body: "Empaquetar SAML/OIDC en Fase 1 añade 890 KB al cliente base para menos del 5% de los usuarios iniciales. Aislarlo en un subpaquete mantiene el arranque rápido."
+    body: "Empaquetar `@app/sso` (SAML/OIDC) en Fase 1 añade 890 KB al cliente base para menos del 5% de los usuarios iniciales. Aislarlo en un subpaquete mantiene el arranque rápido."
     tone: warn
     badge: "Riesgo"
 

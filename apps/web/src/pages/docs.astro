@@ -1,0 +1,569 @@
+---
+import { BLOCK_DOCS } from "../data/presets";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const quickStartCmd = `# 1. Install the public agent skill (global or project)
+tk2 skills install
+
+# 2. Add the idempotent trigger block to AGENTS.md / CLAUDE.md
+tk2 init
+
+# 3. Verify Bun, Pele, PATH, and installed skill
+tk2 doctor
+
+# 4. Pipe a short YAML spec directly from stdin (zero temp spec files)
+tk2 render - <<'EOF'
+title: "Move auth checks to the edge?"
+blocks:
+  - kind: diagram
+    highlight: [Edge]
+    source: |
+      flowchart LR
+        Client --> Edge[Edge Auth] --> API[Core API]
+EOF`;
+
+const renderSuccessJson = `{
+  "schema": "tk2.render-result/1",
+  "path": "/tmp/tk2-9f4c2a.html",
+  "format": "html",
+  "blocks": 3,
+  "diagrams": 1,
+  "lang": "en",
+  "bytes": 11482
+}`;
+
+const errorJson = `{
+  "schema": "tk2.error/1",
+  "code": "SPEC_VALIDATION_ERROR",
+  "issues": [
+    {
+      "path": "blocks[0].kind",
+      "message": "unknown block kind \\"chart\\"",
+      "hint": "use one of: kpis, diagram, grid, layers, compare, table, metrics, callout, copybox, decision, steps, wireframe"
+    }
+  ]
+}`;
+
+const decisionMatrix = [
+  {
+    scenario: "Simple lookup, single number, yes/no answer, or short code snippet",
+    format: "Plain Markdown",
+    tone: "neutral",
+    reason: "Visual chrome adds friction when one sentence or a 5-line snippet is clearer.",
+  },
+  {
+    scenario: "Multi-criteria comparison (≥3 rows × ≥3 columns) with statuses or specs",
+    format: "table",
+    tone: "accent",
+    reason: "Accepts raw Markdown tables plus [ok:], [warn:], [accent:], [muted:] inline badges and highlightCol.",
+  },
+  {
+    scenario: "Numeric benchmarks, latency/cost distributions, or additive deltas (+SSO)",
+    format: "metrics",
+    tone: "good",
+    reason: "Pure Calma horizontal bars and stacked segment bars make magnitude ratios scannable at a glance.",
+  },
+  {
+    scenario: "Topology, request flow, UML sequence, state machine, ER diagram, or timeline",
+    format: "diagram",
+    tone: "accent",
+    reason: "Compiled synchronously by Pele (Mermaid 12.1) with adaptive highlight / good / warn / dashed node tones.",
+  },
+  {
+    scenario: "Binary or ternary architectural options with explicit pros and cons",
+    format: "compare",
+    tone: "good",
+    reason: "Side-by-side cards with recommended emphasis and +/- bullet rhythm.",
+  },
+  {
+    scenario: "Blast radius, service inventory, or system tiers (with untouched components)",
+    format: "grid / layers",
+    tone: "neutral",
+    reason: "Shows what changes while keeping untouched services grouped in a compact unchanged strip.",
+  },
+  {
+    scenario: "Executive summary (2–4 key figures) + approval prompt with options",
+    format: "kpis + decision",
+    tone: "warn",
+    reason: "Anchors headline metrics at the top and closes with a concrete CTA and deliverables list.",
+  },
+];
+
+const cliCommands = [
+  {
+    command: "tk2 render <file|->",
+    purpose: "Compile YAML/JSON spec to embed HTML, --standalone HTML, or --format svg.",
+    schema: "tk2.render-result/1",
+  },
+  {
+    command: "tk2 validate <file|->",
+    purpose: "Validate syntax and block schema without writing output files.",
+    schema: "tk2.validate-result/1",
+  },
+  {
+    command: "tk2 schema [block]",
+    purpose: "Print compact grammar or JSON schema for all blocks or a single block kind.",
+    schema: "tk2.schema-result/1",
+  },
+  {
+    command: "tk2 skills install [--global|--project]",
+    purpose: "Install skills/tk2/SKILL.md into the agent skill directory.",
+    schema: "tk2.skills-result/1",
+  },
+  {
+    command: "tk2 init [--file AGENTS.md]",
+    purpose: "Insert or update the idempotent <!-- tk2:begin/end --> trigger pointer.",
+    schema: "tk2.init-result/1",
+  },
+  {
+    command: "tk2 doctor",
+    purpose: "Verify runtime, Pele availability, PATH registration, and skill install state.",
+    schema: "tk2.doctor-result/1",
+  },
+];
+---
+
+<BaseLayout
+  title="Documentation — tk2"
+  description="Agent quick start, Visual Decision Matrix, all 12 Calma blocks, and the agent-first CLI JSON contract."
+>
+  <div class="container docs-layout">
+    <aside class="docs-toc" aria-label="Documentation sections">
+      <div class="toc-inner card">
+        <div class="toc-title">On this page</div>
+        <nav class="toc-nav">
+          <a href="#quick-start">Quick Start for Agents</a>
+          <a href="#decision-matrix">Visual Decision Matrix</a>
+          <a href="#blocks">All 12 Blocks</a>
+          <a href="#cli-contract">CLI JSON Contract &amp; Exit Codes</a>
+        </nav>
+        <div class="toc-cta">
+          <a href="/playground" class="btn btn-sm btn-primary">Open Playground</a>
+        </div>
+      </div>
+    </aside>
+
+    <article class="docs-content">
+      <header class="docs-hero">
+        <div class="eyebrow">Reference documentation</div>
+        <h1>tk2 Agent &amp; Block Guide</h1>
+        <p class="docs-lead">
+          Everything an AI coding agent or developer needs to install <code class="inline-code">tk2</code>,
+          choose the right visual block, and consume its deterministic JSON CLI contract.
+        </p>
+      </header>
+
+      <section id="quick-start" class="doc-section">
+        <h2>Quick Start for Agents</h2>
+        <p>
+          <code class="inline-code">tk2</code> is designed so the coding agent is the primary CLI
+          user. Install the public skill once, add the managed trigger pointer to your repo or global
+          agent rules, and pipe short YAML specs directly to <code class="inline-code">tk2 render -</code>.
+        </p>
+
+        <pre class="code-block"><code>{quickStartCmd}</code></pre>
+
+        <div class="delivery-grid">
+          <div class="delivery-card card">
+            <span class="badge" data-tone="accent">Inline ADE Viewer</span>
+            <h3>Embed-ready HTML (default)</h3>
+            <p>
+              <code class="inline-code">tk2 render -</code> writes a clean HTML file without an
+              outer chrome bar and returns its <code class="inline-code">path</code> for tools like
+              T3 Code's <code class="inline-code">html_render</code> or Threadbear.
+            </p>
+          </div>
+          <div class="delivery-card card">
+            <span class="badge" data-tone="good">Standalone &amp; SVG</span>
+            <h3>Browser share or raw vector</h3>
+            <p>
+              Pass <code class="inline-code">--standalone</code> for a self-contained browser page
+              with a Light/Dark toggle, or <code class="inline-code">--format svg</code> to export a
+              themed Pele SVG directly.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="decision-matrix" class="doc-section">
+        <h2>Visual Decision Matrix</h2>
+        <p>
+          Visuals work best when used with restraint. Follow this matrix to decide between plain
+          Markdown, a structured <code class="inline-code">table</code>, a <code class="inline-code">metrics</code> bar chart, or a Pele <code class="inline-code">diagram</code>.
+        </p>
+
+        <div class="table-wrap">
+          <table class="calma-table">
+            <thead>
+              <tr>
+                <th>Situation</th>
+                <th>Best choice</th>
+                <th>Why</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                decisionMatrix.map((row) => (
+                  <tr>
+                    <td>{row.scenario}</td>
+                    <td>
+                      <span class="badge" data-tone={row.tone}>
+                        {row.format}
+                      </span>
+                    </td>
+                    <td>{row.reason}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="blocks" class="doc-section">
+        <h2>All 12 Calma Blocks</h2>
+        <p>
+          Every <code class="inline-code">tk2</code> document has a top-level
+          <code class="inline-code">title</code>, optional <code class="inline-code">eyebrow</code>,
+          <code class="inline-code">subtitle</code>, <code class="inline-code">lang</code>
+          (<code class="inline-code">en | es | pt | fr</code>), <code class="inline-code">theme</code>
+          (<code class="inline-code">auto | light | dark</code>), <code class="inline-code">caveat</code>,
+          and a non-empty <code class="inline-code">blocks</code> array composed from these 12 kinds.
+        </p>
+
+        <div class="block-ref-list">
+          {
+            BLOCK_DOCS.map((block) => (
+              <section id={`block-${block.kind}`} class="block-ref card">
+                <div class="block-ref-head">
+                  <div>
+                    <div class="block-ref-title-row">
+                      <h3>{block.name}</h3>
+                      <code class="inline-code">kind: {block.kind}</code>
+                    </div>
+                    <p class="block-ref-summary">{block.summary}</p>
+                  </div>
+                  <a href={`/playground?preset=${block.presetId}`} class="btn btn-sm">
+                    Try in Playground
+                  </a>
+                </div>
+
+                <p class="block-ref-when">
+                  <strong>When to use:</strong> {block.whenToUse}
+                </p>
+
+                <div class="field-pills" aria-label={`Key fields for ${block.kind}`}>
+                  {block.keyFields.map((field) => (
+                    <code class="field-pill">{field}</code>
+                  ))}
+                </div>
+
+                <pre class="block-snippet"><code>{block.snippet}</code></pre>
+              </section>
+            ))
+          }
+        </div>
+      </section>
+
+      <section id="cli-contract" class="doc-section">
+        <h2>Agent-First CLI JSON Contract &amp; Exit Codes</h2>
+        <p>
+          Every subcommand is strictly non-interactive: zero prompts, deterministic versioned JSON
+          on stdout, and actionable validation errors on stderr.
+        </p>
+
+        <div class="table-wrap">
+          <table class="calma-table">
+            <thead>
+              <tr>
+                <th>Command</th>
+                <th>Purpose</th>
+                <th>Stdout schema</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                cliCommands.map((cmd) => (
+                  <tr>
+                    <td>
+                      <code class="inline-code">{cmd.command}</code>
+                    </td>
+                    <td>{cmd.purpose}</td>
+                    <td>
+                      <code class="inline-code">{cmd.schema}</code>
+                    </td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="contract-pair">
+          <div class="contract-box">
+            <h3>Success envelope (exit 0)</h3>
+            <pre class="code-block"><code>{renderSuccessJson}</code></pre>
+          </div>
+          <div class="contract-box">
+            <h3>Validation error envelope (exit 2)</h3>
+            <pre class="code-block"><code>{errorJson}</code></pre>
+          </div>
+        </div>
+
+        <h3>Exit codes</h3>
+        <div class="table-wrap">
+          <table class="calma-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Meaning</th>
+                <th>Expected agent action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <span class="badge" data-tone="good">0</span>
+                </td>
+                <td>Success</td>
+                <td>Parse stdout JSON and pass the returned <code class="inline-code">path</code> to the viewer.</td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="badge" data-tone="warn">1</span>
+                </td>
+                <td>Unexpected runtime or I/O error</td>
+                <td>Inspect stderr JSON <code class="inline-code">code</code> / message and verify file path or permissions.</td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="badge" data-tone="accent">2</span>
+                </td>
+                <td>Invalid CLI flags or YAML schema validation failure</td>
+                <td>Read <code class="inline-code">issues[].path</code> + <code class="inline-code">hint</code> and fix the YAML in one retry.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </article>
+  </div>
+</BaseLayout>
+
+<style>
+  .docs-layout {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    gap: 28px;
+    padding-top: 34px;
+    padding-bottom: 24px;
+    align-items: start;
+  }
+
+  .docs-toc {
+    position: sticky;
+    top: 80px;
+  }
+
+  .toc-inner {
+    padding: 16px;
+  }
+
+  .toc-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .toc-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .toc-nav a {
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .toc-nav a:hover {
+    color: var(--fg);
+    background: var(--surface-alt);
+    text-decoration: none;
+  }
+
+  .toc-cta {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+
+  .toc-cta .btn {
+    width: 100%;
+  }
+
+  .docs-hero h1 {
+    margin: 8px 0 10px;
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.18;
+  }
+
+  .docs-lead {
+    margin: 0;
+    max-width: 680px;
+    font-size: 15.5px;
+    color: var(--muted);
+  }
+
+  .doc-section {
+    margin-top: 40px;
+    scroll-margin-top: 80px;
+  }
+
+  .doc-section h2 {
+    margin: 0 0 10px;
+    font-size: 22px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+
+  .doc-section h3 {
+    margin: 22px 0 10px;
+    font-size: 15.5px;
+    font-weight: 620;
+  }
+
+  .doc-section > p {
+    margin: 0 0 16px;
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+
+  .delivery-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+  }
+
+  .delivery-card {
+    padding: 16px 18px;
+  }
+
+  .delivery-card h3 {
+    margin: 10px 0 6px;
+    font-size: 15px;
+  }
+
+  .delivery-card p {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  .block-ref-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .block-ref {
+    padding: 18px 20px;
+    scroll-margin-top: 84px;
+  }
+
+  .block-ref-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .block-ref-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .block-ref-title-row h3 {
+    margin: 0;
+    font-size: 16.5px;
+  }
+
+  .block-ref-summary {
+    margin: 6px 0 0;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  .block-ref-when {
+    margin: 12px 0 10px;
+    font-size: 13.5px;
+    color: var(--fg);
+  }
+
+  .field-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .field-pill {
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .block-snippet {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    font-size: 12px;
+    line-height: 1.55;
+    overflow-x: auto;
+  }
+
+  .contract-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 18px;
+  }
+
+  .contract-box h3 {
+    margin-top: 0;
+  }
+
+  @media (max-width: 920px) {
+    .docs-layout {
+      grid-template-columns: 1fr;
+    }
+
+    .docs-toc {
+      position: static;
+    }
+
+    .delivery-grid,
+    .contract-pair {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

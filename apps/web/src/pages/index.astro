@@ -1,0 +1,437 @@
+---
+import CalmaPreview from "../components/CalmaPreview.astro";
+import { BLOCK_DOCS, HOME_DEMO_YAML } from "../data/presets";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const yamlLines = HOME_DEMO_YAML.split("\n").length;
+const installSnippet = "tk2 skills install && tk2 init";
+---
+
+<BaseLayout
+  title="tk2 — Visual artifacts for any AI coding agent"
+  description="Compile 20 lines of YAML into crisp Light & Dark visual artifacts and diagrams for any AI coding agent, powered by Pele and Calma."
+>
+  <section class="hero">
+    <div class="container">
+      <div class="hero-copy">
+        <div class="eyebrow">
+          <span>tk2</span>
+          <span>·</span>
+          <span>Local-first · Zero backend · 1 runtime dep</span>
+        </div>
+        <h1 class="hero-title">
+          Visual artifacts for any AI coding agent — powered by Pele + Calma
+        </h1>
+        <p class="hero-subtitle">
+          Stop burning thousands of tokens hand-coding fragile HTML and SVG. Write ~20 lines of
+          semantic YAML, run <code class="inline-code">tk2 render -</code>, and deliver crisp,
+          accessible Light &amp; Dark briefs to Claude, Gemini, Codex, Cursor, or T3 Code.
+        </p>
+
+        <div class="hero-actions">
+          <a href="/playground" class="btn btn-primary">Open Live Playground</a>
+          <a href="/docs" class="btn">Read Agent Docs</a>
+          <a href="/blog" class="btn">Read Blog</a>
+        </div>
+      </div>
+
+      <div class="install-strip card" role="region" aria-label="Agent-first quick install">
+        <div class="install-head">
+          <span class="badge" data-tone="accent">Agent-first setup</span>
+          <span class="install-hint">Installs the public skill + idempotent AGENTS.md trigger rule</span>
+        </div>
+        <div class="install-row">
+          <pre class="install-cmd"><code><span class="cmd-prompt">$</span> {installSnippet}</code></pre>
+          <button
+            type="button"
+            class="btn btn-sm"
+            data-copy-text={installSnippet}
+          >
+            Copy
+          </button>
+        </div>
+        <div class="install-steps">
+          <div>
+            <code>tk2 skills install</code>
+            <span>Copies <code class="inline-code">skills/tk2/SKILL.md</code> to your agent skills folder.</span>
+          </div>
+          <div>
+            <code>tk2 init</code>
+            <span>Adds a managed trigger block to <code class="inline-code">AGENTS.md</code> / <code class="inline-code">CLAUDE.md</code>.</span>
+          </div>
+          <div>
+            <code>tk2 render -</code>
+            <span>Reads YAML from stdin and returns <code class="inline-code">tk2.render-result/1</code> JSON.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Single source of truth</div>
+          <h2 class="section-title">20 lines of YAML in. Pure Calma HTML out.</h2>
+          <p class="section-desc">
+            Zero static screenshots. The preview on the right is compiled at build time from the exact
+            YAML on the left using <code class="inline-code">@tk2/core</code> and adapts live to your
+            theme toggle.
+          </p>
+        </div>
+        <a href="/playground" class="btn btn-sm">Edit in Playground →</a>
+      </div>
+
+      <div class="split-demo">
+        <div class="yaml-panel card">
+          <div class="panel-bar">
+            <span class="panel-title">edge-auth.yaml</span>
+            <div class="panel-bar-right">
+              <span class="panel-meta">{yamlLines} lines</span>
+              <button
+                type="button"
+                class="btn btn-sm"
+                data-copy-text={HOME_DEMO_YAML}
+              >
+                Copy YAML
+              </button>
+            </div>
+          </div>
+          <pre class="yaml-code"><code>{HOME_DEMO_YAML}</code></pre>
+        </div>
+
+        <CalmaPreview
+          yaml={HOME_DEMO_YAML}
+          label="Live Calma output · @tk2/core"
+          minHeight={420}
+        />
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-tight">
+    <div class="container">
+      <div class="pillars-grid">
+        <article class="pillar card">
+          <span class="badge" data-tone="good">~90% fewer tokens</span>
+          <h3>Semantic YAML over boilerplate</h3>
+          <p>
+            Agents focus on topology, numbers, and decisions instead of spending output tokens on CSS
+            grids, SVG coordinates, or dark-mode contrast.
+          </p>
+        </article>
+        <article class="pillar card">
+          <span class="badge" data-tone="accent">Pele + Calma</span>
+          <h3>Synchronous SVG, zero headless browser</h3>
+          <p>
+            Powered by Obsidian's zero-dep <code class="inline-code">pele</code> Mermaid renderer and
+            CSS-variable Calma tokens. Compiles in under 50 ms in both CLI and browser.
+          </p>
+        </article>
+        <article class="pillar card">
+          <span class="badge" data-tone="warn">Strict contract</span>
+          <h3>JSON stdout with actionable fix hints</h3>
+          <p>
+            Every CLI command outputs versioned JSON (<code class="inline-code">tk2.*-result/1</code>)
+            and structured validation issues with field paths so agents self-correct in one retry.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="blocks">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Block catalog</div>
+          <h2 class="section-title">12 restrained Calma blocks</h2>
+          <p class="section-desc">
+            Compose only the blocks a question genuinely needs — from Pele UML diagrams and enhanced
+            Markdown tables to stacked metric bars and approval cards.
+          </p>
+        </div>
+        <a href="/docs#blocks" class="btn btn-sm">Full block reference →</a>
+      </div>
+
+      <div class="blocks-grid">
+        {
+          BLOCK_DOCS.map((block) => (
+            <article class="block-card card">
+              <div class="block-card-head">
+                <h3>{block.name}</h3>
+                <code class="block-kind">{block.kind}</code>
+              </div>
+              <p class="block-summary">{block.summary}</p>
+              <div class="block-links">
+                <a href={`/docs#block-${block.kind}`}>Schema</a>
+                <span>·</span>
+                <a href={`/playground?preset=${block.presetId}`}>Try live</a>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .hero {
+    padding: 52px 0 28px;
+  }
+
+  .hero-copy {
+    max-width: 780px;
+  }
+
+  .hero-title {
+    margin: 12px 0 0;
+    font-size: clamp(30px, 4.4vw, 44px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+  }
+
+  .hero-subtitle {
+    margin: 16px 0 0;
+    max-width: 680px;
+    font-size: 16.5px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 24px;
+  }
+
+  .install-strip {
+    margin-top: 32px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .install-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .install-hint {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .install-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px 10px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+  }
+
+  .install-cmd {
+    margin: 0;
+    font-size: 13.5px;
+    overflow-x: auto;
+    color: var(--fg);
+  }
+
+  .cmd-prompt {
+    color: var(--accent);
+    user-select: none;
+    margin-right: 4px;
+  }
+
+  .install-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding-top: 4px;
+  }
+
+  .install-steps > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .install-steps > div > code {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .split-demo {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.18fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .yaml-panel {
+    overflow: hidden;
+  }
+
+  .panel-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-alt);
+  }
+
+  .panel-title {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .panel-bar-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .panel-meta {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .yaml-code {
+    margin: 0;
+    padding: 16px 18px;
+    font-size: 12.5px;
+    line-height: 1.62;
+    overflow-x: auto;
+    color: var(--fg);
+  }
+
+  .section-tight {
+    padding-top: 12px;
+    padding-bottom: 16px;
+  }
+
+  .pillars-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .pillar {
+    padding: 18px 20px;
+  }
+
+  .pillar h3 {
+    margin: 12px 0 6px;
+    font-size: 16px;
+    font-weight: 620;
+    letter-spacing: -0.015em;
+  }
+
+  .pillar p {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  .blocks-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .block-card {
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .block-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .block-card-head h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 620;
+  }
+
+  .block-kind {
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    font-size: 11.5px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .block-summary {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+    flex: 1;
+  }
+
+  .block-links {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--muted);
+    padding-top: 4px;
+  }
+
+  @media (max-width: 920px) {
+    .split-demo {
+      grid-template-columns: 1fr;
+    }
+
+    .pillars-grid,
+    .blocks-grid,
+    .install-steps {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  document.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const btn = target.closest<HTMLButtonElement>("[data-copy-text]");
+    if (!btn) return;
+    const text = btn.getAttribute("data-copy-text");
+    if (!text || !navigator.clipboard?.writeText) return;
+    void navigator.clipboard.writeText(text).then(() => {
+      const prev = btn.textContent;
+      btn.textContent = "Copied";
+      window.setTimeout(() => {
+        btn.textContent = prev;
+      }, 1400);
+    });
+  });
+</script>

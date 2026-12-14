@@ -1,0 +1,24 @@
+{
+  "name": "@tk2/core",
+  "version": "0.1.0",
+  "description": "Core compiler for tk2 visual artifacts (Pele + Calma design system).",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check-types": "tsgo --noEmit",
+    "test": "bun test src",
+    "build": "tsgo --noEmit"
+  },
+  "dependencies": {
+    "pele": "catalog:",
+    "yaml": "catalog:"
+  },
+  "devDependencies": {
+    "@tk2/config": "workspace:*",
+    "@types/bun": "catalog:",
+    "@typescript/native-preview": "catalog:"
+  }
+}

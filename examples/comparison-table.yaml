@@ -1,0 +1,40 @@
+eyebrow: "storage benchmark · q4"
+lang: en
+title: "Which local persistence engine should back the CLI cache?"
+subtitle: "Embedded bun:sqlite in WAL mode delivers sub-millisecond reads with zero extra dependencies."
+blocks:
+  - kind: kpis
+    items:
+      - label: "Selected engine"
+        value: "bun:sqlite"
+        note: "Built-in, zero npm deps"
+        tone: accent
+      - label: "p95 lookup"
+        value: "0.18 ms"
+        note: "100k indexed rows, WAL mode"
+        tone: good
+      - label: "Install footprint"
+        value: "0 KB"
+        note: "No native rebuild step"
+        tone: good
+
+  - kind: table
+    title: "Candidate comparison across core criteria"
+    highlightCol: "p95 Read"
+    highlightRows: [1]
+    caption: "Measured on Linux x64 with 100k cached artifact entries; bold row marks the recommended choice."
+    markdown: |
+      | Engine | Driver / API | p95 Read | Concurrency | Binary impact | Verdict |
+      | --- | --- | ---: | --- | ---: | --- |
+      | **SQLite (WAL)** | `bun:sqlite` | **0.18 ms** | [ok:Multi-reader] | `+0 KB` | [accent:Recommended] |
+      | DuckDB Embedded | `@duckdb/node-api` | 1.40 ms | [ok:Analytical] | `+38 MB` | [warn:Too heavy] |
+      | JSON Flat File | `Bun.file()` + `JSON.parse` | 14.60 ms | [warn:Full rewrite] | `+0 KB` | [muted:Dev only] |
+      | LevelDB | `classic-level` | 0.62 ms | [ok:Key-value] | `+4.2 MB` | [muted:No SQL joins] |
+
+  - kind: callout
+    title: "Why WAL journal mode matters for parallel agents"
+    body: "Multiple subagents frequently read `cache.db` while one writer updates artifact metadata. WAL lets concurrent readers proceed without blocking on `SQLITE_BUSY`."
+    tone: accent
+    badge: "Concurrency"
+
+caveat: "Illustrative benchmark table demonstrating highlightCol, highlightRows, inline badges, and inline code spans."

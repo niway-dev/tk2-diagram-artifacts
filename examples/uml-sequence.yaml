@@ -1,0 +1,54 @@
+eyebrow: "auth architecture · pkce"
+lang: en
+title: "How does single-flight token refresh prevent race conditions?"
+subtitle: "AuthGuard coalesces concurrent 401 retries behind one refresh call so rotated refresh tokens are never invalidated twice."
+blocks:
+  - kind: kpis
+    items:
+      - label: "Max refresh calls / expiry"
+        value: "1"
+        note: "Coalesced per session via in-flight promise"
+        tone: accent
+      - label: "Stale token retries"
+        value: "0"
+        note: "Queued requests replay with fresh bearer"
+        tone: good
+      - label: "Refresh timeout"
+        value: "5s"
+        note: "Transitions session to SignedOut"
+        tone: warn
+
+  - kind: diagram
+    title: "Concurrent request refresh sequence"
+    source: |
+      sequenceDiagram
+        participant ReqA as Request A
+        participant ReqB as Request B
+        participant Guard as AuthGuard
+        participant IdP as OAuth IdP
+        ReqA->>Guard: GET /projects (expired JWT)
+        Guard->>IdP: POST /token (grant_type=refresh_token)
+        ReqB->>Guard: GET /runs (expired JWT)
+        Note over Guard: Coalesce onto active refresh promise
+        IdP-->>Guard: 200 OK (new access + rotated refresh)
+        Guard-->>ReqA: Replay with new JWT
+        Guard-->>ReqB: Replay with new JWT
+    caption: "Request B waits on Request A's in-flight refresh rather than triggering a second token rotation."
+
+  - kind: diagram
+    title: "Session lifecycle state machine"
+    highlight: [Refreshing]
+    good: [Active]
+    warn: [SignedOut]
+    source: |
+      stateDiagram-v2
+        [*] --> Idle
+        Idle --> Active: PKCE exchange ok
+        Active --> Refreshing: 401 / near expiry
+        Refreshing --> Active: rotated token stored
+        Refreshing --> SignedOut: refresh rejected or timeout
+        Active --> SignedOut: explicit logout
+        SignedOut --> [*]
+    caption: "Only one Refreshing transition runs at a time; failure clears local credentials cleanly."
+
+caveat: "Illustrative UML brief showcasing Pele sequenceDiagram and stateDiagram-v2 rendering."

@@ -1,0 +1,153 @@
+---
+import { getCollection, render } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export async function getStaticPaths() {
+  const posts = await getCollection("blog");
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+
+function formatDate(date: Date): string {
+  return date.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+---
+
+<BaseLayout title={`${post.data.title} — tk2 Blog`} description={post.data.description}>
+  <article class="section">
+    <div class="container article-container">
+      <a href="/blog" class="back-link">← Back to Blog</a>
+
+      <header class="article-header">
+        <div class="article-meta">
+          <time datetime={post.data.pubDate.toISOString()}>
+            {formatDate(post.data.pubDate)}
+          </time>
+          <span>·</span>
+          <span>{post.data.author}</span>
+        </div>
+
+        <h1>{post.data.title}</h1>
+        <p class="article-lead">{post.data.description}</p>
+
+        {
+          post.data.tags.length > 0 && (
+            <div class="article-tags">
+              {post.data.tags.map((tag) => (
+                <span class="badge">{tag}</span>
+              ))}
+            </div>
+          )
+        }
+      </header>
+
+      <div class="prose article-body">
+        <Content />
+      </div>
+
+      <footer class="article-cta card">
+        <div>
+          <strong>Try tk2 directly in your browser</strong>
+          <p>Edit a 20-line YAML spec and inspect the live Pele + Calma output with zero setup.</p>
+        </div>
+        <div class="cta-actions">
+          <a href="/playground" class="btn btn-primary">Open Playground</a>
+          <a href="/docs" class="btn">Read Docs</a>
+        </div>
+      </footer>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .article-container {
+    max-width: 760px;
+  }
+
+  .back-link {
+    display: inline-block;
+    margin-bottom: 18px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .back-link:hover {
+    color: var(--fg);
+  }
+
+  .article-header {
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .article-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .article-header h1 {
+    margin: 10px 0 12px;
+    font-size: clamp(26px, 3.8vw, 36px);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.18;
+  }
+
+  .article-lead {
+    margin: 0;
+    font-size: 16px;
+    color: var(--muted);
+  }
+
+  .article-tags {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+
+  .article-body {
+    padding-top: 26px;
+    font-size: 15.5px;
+    line-height: 1.7;
+  }
+
+  .article-cta {
+    margin-top: 38px;
+    padding: 20px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .article-cta p {
+    margin: 4px 0 0;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  .cta-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+</style>

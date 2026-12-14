@@ -1,0 +1,51 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="Page not found — tk2" description="The requested page could not be found.">
+  <section class="section">
+    <div class="container not-found">
+      <div class="card nf-card">
+        <span class="badge" data-tone="warn">404</span>
+        <h1>Page not found</h1>
+        <p>The route you requested does not exist on this site.</p>
+        <div class="nf-actions">
+          <a href="/" class="btn btn-primary">Back to Home</a>
+          <a href="/playground" class="btn">Open Playground</a>
+          <a href="/docs" class="btn">Read Docs</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .not-found {
+    max-width: 560px;
+    padding-top: 28px;
+  }
+
+  .nf-card {
+    padding: 28px;
+  }
+
+  .nf-card h1 {
+    margin: 12px 0 8px;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .nf-card p {
+    margin: 0 0 20px;
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+
+  .nf-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+</style>

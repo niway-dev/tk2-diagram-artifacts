@@ -1,24 +1,41 @@
 {
   "name": "tk2-diagram-artifacts",
+  "private": true,
   "version": "0.1.0",
-  "description": "Local-first diagram and visual artifact compiler for any AI agent or ADE, powered by Pele and Calma.",
+  "description": "Local-first, agent-first diagram and visual artifact monorepo powered by Pele and Calma.",
   "license": "MIT",
   "type": "module",
-  "bin": {
-    "tk2": "./src/cli.ts"
+  "packageManager": "bun@1.4.5",
+  "workspaces": {
+    "packages": ["packages/*", "apps/*"],
+    "catalog": {
+      "pele": "^1.13.0",
+      "@types/bun": "^1.4.5",
+      "@typescript/native-preview": "^7.0.0-dev.20260707.2",
+      "oxlint": "^1.0.0",
+      "oxfmt": "^0.15.0",
+      "turbo": "^2.5.4",
+      "astro": "^5.10.0",
+      "yaml": "^2.7.1"
+    }
   },
   "scripts": {
-    "dev": "bun run src/cli.ts",
-    "typecheck": "tsgo --noEmit",
-    "test": "bun test",
-    "build": "bun build src/cli.ts --compile --outfile dist/tk2",
-    "verify": "bun run typecheck && bun test"
-  },
-  "dependencies": {
-    "pele": "^1.13.0"
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "build:cli": "bun run --filter @tk2/cli build",
+    "build:web": "bun run --filter @tk2/web build",
+    "lint": "oxlint packages apps test",
+    "format": "oxfmt packages apps test",
+    "format:check": "oxfmt --check packages apps test",
+    "check-types": "turbo run check-types",
+    "test": "bun test packages test",
+    "verify": "bun run lint && bun run format:check && bun run check-types && bun run test && bun run build"
   },
   "devDependencies": {
-    "@types/bun": "latest",
-    "@typescript/native-preview": "latest"
+    "@types/bun": "catalog:",
+    "@typescript/native-preview": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "turbo": "catalog:"
   }
 }

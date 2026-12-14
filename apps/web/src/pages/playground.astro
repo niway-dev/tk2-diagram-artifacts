@@ -1,0 +1,592 @@
+---
+import { parseAndValidateSpec, renderArtifactHtml } from "@tk2/core";
+import { PLAYGROUND_PRESETS } from "../data/presets";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const initialPreset = PLAYGROUND_PRESETS[0]!;
+const initialSpec = parseAndValidateSpec(initialPreset.yaml);
+const initialRendered = renderArtifactHtml(initialSpec, { theme: "auto", standalone: false });
+---
+
+<BaseLayout
+  title="Live Playground — tk2"
+  description="Edit tk2 YAML specs in the browser and compile live Pele + Calma HTML artifacts with zero backend calls."
+>
+  <section class="playground-page">
+    <div class="container playground-container">
+      <div class="pg-header">
+        <div>
+          <div class="eyebrow">Client-side compiler · @tk2/core</div>
+          <h1 class="pg-title">Live Playground</h1>
+        </div>
+
+        <div class="pg-toolbar" role="toolbar" aria-label="Playground actions">
+          <div class="preset-group" role="group" aria-label="Spec presets">
+            {
+              PLAYGROUND_PRESETS.map((preset, index) => (
+                <button
+                  type="button"
+                  class="preset-btn"
+                  data-preset-id={preset.id}
+                  aria-pressed={index === 0 ? "true" : "false"}
+                >
+                  {preset.label}
+                </button>
+              ))
+            }
+          </div>
+
+          <div class="action-group">
+            <div class="seg-toggle" role="group" aria-label="Preview theme">
+              <button type="button" class="seg-btn" data-preview-theme="light" aria-pressed="true">
+                Light
+              </button>
+              <button type="button" class="seg-btn" data-preview-theme="dark" aria-pressed="false">
+                Dark
+              </button>
+            </div>
+            <button type="button" id="pg-copy-yaml" class="btn btn-sm">Copy YAML</button>
+            <button type="button" id="pg-download-html" class="btn btn-sm btn-primary">
+              Download HTML
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pg-workspace">
+        <div class="pg-pane card">
+          <div class="pane-head">
+            <span class="pane-title">spec.yaml</span>
+            <span id="pg-preset-desc" class="pane-meta">{initialPreset.description}</span>
+          </div>
+          <textarea
+            id="pg-editor"
+            class="pg-editor"
+            spellcheck="false"
+            aria-label="tk2 YAML spec editor">{initialPreset.yaml}</textarea>
+        </div>
+
+        <div class="pg-pane card">
+          <div class="pane-head">
+            <div class="pane-status">
+              <span id="pg-status-dot" class="status-dot" data-state="ok" aria-hidden="true"></span>
+              <span id="pg-status-label" class="pane-title">Valid spec</span>
+            </div>
+            <span id="pg-stats" class="pane-meta">
+              {initialRendered.blocks} blocks · {initialRendered.diagrams} diagram{initialRendered.diagrams === 1 ? "" : "s"} · browser compile
+            </span>
+          </div>
+
+          <div id="pg-errors" class="pg-errors" hidden role="alert" aria-live="polite">
+            <div class="pg-errors-head">
+              <span class="badge" data-tone="warn">tk2.error/1</span>
+              <span id="pg-errors-count">Validation failed</span>
+            </div>
+            <ul id="pg-errors-list" class="pg-errors-list"></ul>
+          </div>
+
+          <iframe
+            id="pg-preview"
+            class="pg-preview-frame"
+            title="Live Calma artifact preview"
+            srcdoc={initialRendered.html}
+            sandbox="allow-scripts allow-same-origin"
+          ></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .playground-page {
+    padding: 26px 0 12px;
+  }
+
+  .playground-container {
+    max-width: 1320px;
+  }
+
+  .pg-header {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  .pg-title {
+    margin: 4px 0 0;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+
+  .pg-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .preset-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .preset-btn {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 550;
+    cursor: pointer;
+    transition:
+      border-color 120ms ease,
+      color 120ms ease,
+      background 120ms ease;
+  }
+
+  .preset-btn:hover {
+    color: var(--fg);
+    border-color: var(--line);
+  }
+
+  .preset-btn[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .action-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .seg-toggle {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .seg-btn {
+    height: 26px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 550;
+    cursor: pointer;
+  }
+
+  .seg-btn[aria-pressed="true"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .pg-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.18fr);
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  .pg-pane {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 680px;
+  }
+
+  .pane-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-alt);
+    flex-wrap: wrap;
+  }
+
+  .pane-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--good);
+  }
+
+  .status-dot[data-state="error"] {
+    background: var(--warn);
+  }
+
+  .pane-title {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .pane-meta {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .pg-editor {
+    flex: 1;
+    width: 100%;
+    min-height: 620px;
+    padding: 16px 18px;
+    border: 0;
+    outline: none;
+    resize: vertical;
+    background: var(--surface);
+    color: var(--fg);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.62;
+    tab-size: 2;
+  }
+
+  .pg-errors {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--warn-soft);
+    color: var(--fg);
+  }
+
+  .pg-errors-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  .pg-errors-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .pg-errors-list :global(li) {
+    padding: 9px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
+    background: var(--surface);
+    font-size: 12.5px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .pg-errors-list :global(.err-row) {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pg-errors-list :global(.err-path) {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 650;
+    color: var(--warn);
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--warn-soft);
+  }
+
+  .pg-errors-list :global(.err-msg) {
+    color: var(--fg);
+    font-weight: 500;
+  }
+
+  .pg-errors-list :global(.err-hint) {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .pg-preview-frame {
+    flex: 1;
+    width: 100%;
+    min-height: 620px;
+    border: 0;
+    display: block;
+    background: var(--bg);
+  }
+
+  @media (max-width: 960px) {
+    .pg-workspace {
+      grid-template-columns: 1fr;
+    }
+
+    .pg-pane {
+      min-height: 460px;
+    }
+
+    .pg-editor,
+    .pg-preview-frame {
+      min-height: 420px;
+    }
+  }
+</style>
+
+<script>
+  import {
+    parseAndValidateSpec,
+    renderArtifactHtml,
+    SpecValidationError,
+    type ArtifactSpec,
+    type ValidationIssue,
+  } from "@tk2/core";
+  import { PLAYGROUND_PRESETS } from "../data/presets";
+
+  const editor = document.getElementById("pg-editor") as HTMLTextAreaElement | null;
+  const preview = document.getElementById("pg-preview") as HTMLIFrameElement | null;
+  const errorsBox = document.getElementById("pg-errors") as HTMLDivElement | null;
+  const errorsCount = document.getElementById("pg-errors-count");
+  const errorsList = document.getElementById("pg-errors-list");
+  const statusDot = document.getElementById("pg-status-dot");
+  const statusLabel = document.getElementById("pg-status-label");
+  const statsEl = document.getElementById("pg-stats");
+  const presetDescEl = document.getElementById("pg-preset-desc");
+  const copyBtn = document.getElementById("pg-copy-yaml") as HTMLButtonElement | null;
+  const downloadBtn = document.getElementById("pg-download-html") as HTMLButtonElement | null;
+  const presetButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>("[data-preset-id]")
+  );
+  const themeButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>("[data-preview-theme]")
+  );
+
+  function resolveInitialTheme(): "light" | "dark" {
+    const attr = document.documentElement.getAttribute("data-theme");
+    if (attr === "light" || attr === "dark") return attr;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  let previewTheme: "light" | "dark" = resolveInitialTheme();
+  let lastValidSpec: ArtifactSpec | null = null;
+  let debounceTimer: number | undefined;
+
+  function syncThemeButtons(): void {
+    for (const btn of themeButtons) {
+      btn.setAttribute(
+        "aria-pressed",
+        btn.getAttribute("data-preview-theme") === previewTheme ? "true" : "false"
+      );
+    }
+  }
+
+  function renderValidationIssues(issues: ValidationIssue[]): void {
+    if (!errorsBox || !errorsList || !errorsCount) return;
+    errorsList.replaceChildren();
+    errorsCount.textContent = `${issues.length} validation ${issues.length === 1 ? "issue" : "issues"}`;
+
+    for (const issue of issues) {
+      const li = document.createElement("li");
+
+      const row = document.createElement("div");
+      row.className = "err-row";
+
+      const pathEl = document.createElement("span");
+      pathEl.className = "err-path";
+      pathEl.textContent = issue.path;
+
+      const msgEl = document.createElement("span");
+      msgEl.className = "err-msg";
+      msgEl.textContent = issue.message;
+
+      row.append(pathEl, msgEl);
+      li.append(row);
+
+      if (issue.hint) {
+        const hintEl = document.createElement("div");
+        hintEl.className = "err-hint";
+        hintEl.textContent = `Hint: ${issue.hint}`;
+        li.append(hintEl);
+      }
+
+      errorsList.append(li);
+    }
+
+    errorsBox.hidden = false;
+  }
+
+  function compileNow(): void {
+    if (!editor || !preview) return;
+    const raw = editor.value;
+    const start = performance.now();
+
+    try {
+      const spec = parseAndValidateSpec(raw);
+      const result = renderArtifactHtml(spec, { theme: previewTheme, standalone: false });
+      const elapsed = Math.max(1, Math.round(performance.now() - start));
+
+      lastValidSpec = spec;
+      preview.srcdoc = result.html;
+
+      if (errorsBox) errorsBox.hidden = true;
+      if (statusDot) statusDot.setAttribute("data-state", "ok");
+      if (statusLabel) statusLabel.textContent = "Valid spec";
+      if (statsEl) {
+        const kb = (new Blob([result.html]).size / 1024).toFixed(1);
+        statsEl.textContent = `${result.blocks} blocks · ${result.diagrams} diagram${result.diagrams === 1 ? "" : "s"} · ${kb} KB · ${elapsed} ms`;
+      }
+      if (downloadBtn) downloadBtn.disabled = false;
+    } catch (err) {
+      if (statusDot) statusDot.setAttribute("data-state", "error");
+      if (statusLabel) statusLabel.textContent = "Validation error";
+
+      if (err instanceof SpecValidationError) {
+        renderValidationIssues(err.issues);
+      } else {
+        const message = err instanceof Error ? err.message : String(err);
+        renderValidationIssues([
+          {
+            path: "$",
+            message,
+            hint: "Check Mermaid diagram syntax and YAML indentation",
+          },
+        ]);
+      }
+    }
+  }
+
+  function selectPreset(presetId: string): void {
+    const preset = PLAYGROUND_PRESETS.find((item) => item.id === presetId);
+    if (!preset || !editor) return;
+    editor.value = preset.yaml;
+    if (presetDescEl) presetDescEl.textContent = preset.description;
+    for (const btn of presetButtons) {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-preset-id") === preset.id ? "true" : "false");
+    }
+    compileNow();
+  }
+
+  function slugify(value: string): string {
+    return (
+      value
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 48) || "tk2-artifact"
+    );
+  }
+
+  for (const btn of presetButtons) {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-preset-id");
+      if (id) selectPreset(id);
+    });
+  }
+
+  for (const btn of themeButtons) {
+    btn.addEventListener("click", () => {
+      const next = btn.getAttribute("data-preview-theme");
+      if (next !== "light" && next !== "dark") return;
+      previewTheme = next;
+      syncThemeButtons();
+      compileNow();
+    });
+  }
+
+  if (editor) {
+    editor.addEventListener("input", () => {
+      for (const btn of presetButtons) {
+        btn.setAttribute("aria-pressed", "false");
+      }
+      if (presetDescEl) presetDescEl.textContent = "Custom YAML spec";
+      window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(compileNow, 110);
+    });
+
+    editor.addEventListener("keydown", (event) => {
+      if (event.key !== "Tab") return;
+      event.preventDefault();
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      editor.value = `${editor.value.slice(0, start)}  ${editor.value.slice(end)}`;
+      editor.selectionStart = start + 2;
+      editor.selectionEnd = start + 2;
+      window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(compileNow, 110);
+    });
+  }
+
+  if (copyBtn && editor) {
+    copyBtn.addEventListener("click", () => {
+      if (!navigator.clipboard?.writeText) return;
+      void navigator.clipboard.writeText(editor.value).then(() => {
+        const prev = copyBtn.textContent;
+        copyBtn.textContent = "Copied";
+        window.setTimeout(() => {
+          copyBtn.textContent = prev;
+        }, 1400);
+      });
+    });
+  }
+
+  if (downloadBtn) {
+    downloadBtn.addEventListener("click", () => {
+      if (!lastValidSpec) return;
+      const standalone = renderArtifactHtml(lastValidSpec, {
+        theme: previewTheme,
+        standalone: true,
+      });
+      const blob = new Blob([standalone.html], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${slugify(lastValidSpec.title)}.html`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+  }
+
+  // Sync preview theme when header site theme changes
+  window.addEventListener("tk2:themechange", (event: Event) => {
+    const detail = (event as CustomEvent<{ theme?: "light" | "dark" }>).detail;
+    if (detail?.theme === "light" || detail?.theme === "dark") {
+      previewTheme = detail.theme;
+      syncThemeButtons();
+      compileNow();
+    }
+  });
+
+  // Honor ?preset=<id> query param on load
+  const requestedPreset = new URLSearchParams(window.location.search).get("preset");
+  syncThemeButtons();
+  if (requestedPreset && PLAYGROUND_PRESETS.some((p) => p.id === requestedPreset)) {
+    selectPreset(requestedPreset);
+  } else {
+    compileNow();
+  }
+</script>
