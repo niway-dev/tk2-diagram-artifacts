@@ -1,4 +1,4 @@
-# @niway-dev/tk2 (`tk2`)
+# tk2-cli (`tk2`)
 
 Agent-first, local-first CLI that compiles compact YAML specs (~20 lines) into
 self-contained visual artifacts: Light/Dark HTML pages, UI wireframes,
@@ -11,8 +11,8 @@ install scripts.
 ## Install
 
 ```bash
-npm i -g @niway-dev/tk2        # or: bun add -g @niway-dev/tk2
-npx @niway-dev/tk2 doctor      # no install needed
+npm i -g tk2-cli        # or: bun add -g tk2-cli
+npx tk2-cli doctor      # no install needed
 ```
 
 ## Quick start

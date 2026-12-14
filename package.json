@@ -22,7 +22,7 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
-    "build:cli": "bun run --filter @niway-dev/tk2 build",
+    "build:cli": "bun run --filter tk2-cli build",
     "build:web": "bun run --filter @tk2/web build",
     "lint": "oxlint packages apps test bench",
     "format": "oxfmt packages apps test bench",

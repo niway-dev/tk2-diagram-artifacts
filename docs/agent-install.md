@@ -40,11 +40,11 @@ Node.js 20 or newer, or Bun 1.4.5 or newer. Check with `node --version` or `bun 
 Show the command, then ask before running it: it changes the person's global packages.
 
 ```sh
-npm i -g @niway-dev/tk2   # or: bun add -g @niway-dev/tk2
+npm i -g tk2-cli       # or: bun add -g tk2-cli
 tk2 --version
 ```
 
-`npm i -g @niway-dev/tk2 --ignore-scripts` works identically, because no package in the tree has an install script. To try it without installing, `npx @niway-dev/tk2 --help` works too.
+`npm i -g tk2-cli --ignore-scripts` works identically, because no package in the tree has an install script. To try it without installing, `npx tk2-cli --help` works too.
 
 ## 3. Install the global skill
 

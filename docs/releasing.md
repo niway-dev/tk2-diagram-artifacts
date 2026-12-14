@@ -1,11 +1,11 @@
 # Releasing
 
-For the maintainer. One merge publishes the npm package `@niway-dev/tk2` (providing the `tk2` CLI) and deploys
+For the maintainer. One merge publishes the npm package `tk2-cli` (providing the `tk2` CLI) and deploys
 [tk2.niway.dev](https://tk2.niway.dev). Releases are automated with
 [release-please](https://github.com/googleapis/release-please); your job is to read and merge the
 release pull request.
 
-The published package is `@niway-dev/tk2`, in `packages/cli/`. It depends only on `pele` and `yaml`, has no
+The published package is `tk2-cli`, in `packages/cli/`. It depends only on `pele` and `yaml`, has no
 install scripts and runs on Node 20 or later and on Bun 1.4.5 or later. The workspace root
 (`tk2-diagram-artifacts`) is private and is never published.
 
@@ -26,7 +26,7 @@ The latest release is the version in `.release-please-manifest.json` and the new
 
 | Job | What it does | Authority |
 | --- | --- | --- |
-| `verify-release` | Checks out the tagged SHA, checks that `packages/cli/package.json` is named `@niway-dev/tk2` at the released version, runs `bun install --frozen-lockfile` and `bun run verify`, packs the tarball with `npm pack`, runs `scripts/verify-package.sh` on that exact tarball, logs its SHA-256 and uploads it as the `tk2-tarball` artifact (kept 30 days) | `contents: read` |
+| `verify-release` | Checks out the tagged SHA, checks that `packages/cli/package.json` is named `tk2-cli` at the released version, runs `bun install --frozen-lockfile` and `bun run verify`, packs the tarball with `npm pack`, runs `scripts/verify-package.sh` on that exact tarball, logs its SHA-256 and uploads it as the `tk2-tarball` artifact (kept 30 days) | `contents: read` |
 | `publish` | `needs: [release-please, verify-release]`; downloads that tarball, checks its version, requires npm 11.5.1 or later, runs `npm publish ./<tarball> --provenance --access public` (`--tag next` for a pre-release version) | `id-token: write`, environment `npm` |
 | `deploy-web` | `needs: [release-please, verify-release]`; builds `apps/web` and deploys it to `tk2.niway.dev` on Cloudflare Workers | environment `production` |
 
@@ -42,7 +42,7 @@ done.
 
 1. **Create the GitHub environment `npm`** (Settings, Environments). Do not add required
    reviewers or a wait timer: the job runs on every release and would wait for an approval.
-2. **Publish `@niway-dev/tk2` once by hand.** npmjs.com only offers the Trusted Publisher setting on a
+2. **Publish `tk2-cli` once by hand.** npmjs.com only offers the Trusted Publisher setting on a
    package that already exists, so the workflow cannot publish the very first version:
 
    ```sh
@@ -53,7 +53,7 @@ done.
    ```
 
    Run `scripts/verify-package.sh` first (below) so the first version is the one CI would ship.
-3. **Add the trusted publisher.** On npmjs.com, open `@niway-dev/tk2`, Settings, Trusted Publisher, and
+3. **Add the trusted publisher.** On npmjs.com, open `tk2-cli`, Settings, Trusted Publisher, and
    choose GitHub Actions with repository `niway-dev/tk2-diagram-artifacts`, workflow file
    `release-please.yml`, environment `npm`.
 
@@ -85,7 +85,7 @@ scripts/verify-package.sh --tarball FILE      # verifies a tarball you already h
 
 The script checks the tarball contents (`bin/tk2.js`, `dist/cli.js`, `skills/tk2/SKILL.md`,
 `README.md`, `LICENSE`; no `src/` or `*.test.ts`; `SKILL.md` byte-identical to the repository's),
-checks `package.json` (name `@niway-dev/tk2`, not private, dependencies exactly `pele` and `yaml` with no
+checks `package.json` (name `tk2-cli`, not private, dependencies exactly `pele` and `yaml` with no
 `workspace:` or `catalog:` ranges, no install scripts), then installs the tarball globally into a
 temporary prefix with a closed registry and an empty cache. With only `node` on `PATH` (no `bun`)
 it runs `tk2 --version`, `tk2 schema diagram`, `tk2 render -`, `tk2 skills install --global` into
@@ -96,7 +96,7 @@ job.
 To try your clone as the real command instead, run `scripts/install-local.sh` (it builds, then
 links `tk2` into `~/.local/bin` and the skill into the agent skill folders;
 `--uninstall` removes only those links). It refuses to run from a linked worktree. People who
-installed the package use `npm i -g @niway-dev/tk2 && tk2 skills install`.
+installed the package use `npm i -g tk2-cli && tk2 skills install`.
 
 ## What release notes show
 

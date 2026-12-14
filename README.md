@@ -2,7 +2,7 @@
 
 **tk2** (from Southern Quechua *Tiktu* — drawing: creativity and simplicity) is an **agent-first, local-first visual artifact compiler** built on [`pele`](https://github.com/obsidianmd/pele), [Bun](https://bun.sh), and TypeScript 7 (`tsgo`).
 
-**[tk2.niway.dev](https://tk2.niway.dev)** · [npm](https://www.npmjs.com/package/@niway-dev/tk2) · [Agent Install](docs/agent-install.md) · [On Your Machine](docs/on-your-machine.md)
+**[tk2.niway.dev](https://tk2.niway.dev)** · [npm](https://www.npmjs.com/package/tk2-cli) · [Agent Install](docs/agent-install.md) · [On Your Machine](docs/on-your-machine.md)
 
 Instead of burning thousands of tokens hand-writing HTML or SVG—or dumping walls of Markdown—any AI coding agent pipes ~20 lines of YAML into `tk2 render -` and delivers the compiled file path to its viewer (T3 Code, Threadbear, browser, or PR SVG).
 
@@ -15,7 +15,7 @@ Instead of burning thousands of tokens hand-writing HTML or SVG—or dumping wal
 | Path | Package / Role |
 | --- | --- |
 | [`packages/core`](packages/core) | `@tk2/core` — pure TypeScript compiler (13 visual blocks + Pele SVG + i18n), shared by CLI and web |
-| [`packages/cli`](packages/cli) | `@niway-dev/tk2` — agent-first `tk2` CLI, published to npm as [`@niway-dev/tk2`](https://www.npmjs.com/package/@niway-dev/tk2) (`render`, `validate`, `schema`, `skills`, `init`, `doctor`) |
+| [`packages/cli`](packages/cli) | `tk2-cli` — agent-first `tk2` CLI, published to npm as [`tk2-cli`](https://www.npmjs.com/package/tk2-cli) (`render`, `validate`, `schema`, `skills`, `init`, `doctor`) |
 | [`packages/config`](packages/config) | `@tk2/config` — shared strict `tsconfig.base.json` (`tsgo`-compatible) |
 | [`skills/tk2`](skills/tk2/SKILL.md) | Public agent skill with Visual Decision Matrix and ADE delivery rules |
 | [`apps/web`](apps/web) | Astro 5 site — Home, live client-side YAML playground (zero backend), and docs |
@@ -27,9 +27,9 @@ Instead of burning thousands of tokens hand-writing HTML or SVG—or dumping wal
 Requires Node.js >= 20 or Bun >= 1.4.5.
 
 ```bash
-npm i -g @niway-dev/tk2  # or: bun add -g @niway-dev/tk2
-tk2 skills install       # installs /tk2 globally for your agents
-tk2 doctor               # verifies runtime, Pele rendering, skill & PATH
+npm i -g tk2-cli       # or: bun add -g tk2-cli
+tk2 skills install     # installs /tk2 globally for your agents
+tk2 doctor             # verifies runtime, Pele rendering, skill & PATH
 ```
 
 Now your agent uses `tk2` automatically for visual briefs, or you can invoke `/tk2` after any long answer to turn it into a diagram, table, wireframe, or annotated screenshot. (Optional per-repo pointer: `tk2 init`.)

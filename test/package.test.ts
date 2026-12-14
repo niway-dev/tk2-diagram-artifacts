@@ -37,10 +37,10 @@ function run(cmd: string[], stdin?: string) {
   };
 }
 
-describe("@niway-dev/tk2 npm package manifest", () => {
-  test("is a public scoped package with provenance", () => {
+describe("tk2-cli npm package manifest", () => {
+  test("is a public unscoped package with provenance", () => {
     const pkg = readPkg();
-    expect(pkg.name).toBe("@niway-dev/tk2");
+    expect(pkg.name).toBe("tk2-cli");
     expect(pkg.private).toBe(false);
     expect(pkg.bin?.tk2).toBe("bin/tk2.js");
     expect(pkg.publishConfig?.access).toBe("public");

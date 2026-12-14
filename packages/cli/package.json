@@ -1,5 +1,5 @@
 {
-  "name": "@niway-dev/tk2",
+  "name": "tk2-cli",
   "version": "0.1.0",
   "private": false,
   "description": "Agent-first, local-first CLI for compiling compact YAML specs into Calma visual artifacts, UI wireframes, annotated screenshots, and Pele diagrams.",
