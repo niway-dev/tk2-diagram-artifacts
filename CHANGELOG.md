@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/niway-dev/tk2-diagram-artifacts/compare/v0.2.0...v0.3.0) (2026-12-14)
+
+
+### Features
+
+* **cli:** package tk2-cli for npm with Node/Bun runtime and OIDC release pipeline ([#4](https://github.com/niway-dev/tk2-diagram-artifacts/issues/4)) ([013d7fd](https://github.com/niway-dev/tk2-diagram-artifacts/commit/013d7fd503705d562563127781e368576a2ae006))
+
 ## [0.2.0](https://github.com/niway-dev/tk2-diagram-artifacts/compare/v0.1.0...v0.2.0) (2026-12-14)
 
 
