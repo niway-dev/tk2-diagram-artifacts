@@ -28,6 +28,8 @@ export const DECISION_MATRIX = [
   { question: "Which option meets the criteria?", format: "table", href: "#table" },
   { question: "How much changed?", format: "metrics", href: "#metrics" },
   { question: "What connects to what?", format: "diagram", href: "#diagram" },
+  { question: "Where will a UI change go on a screenshot?", format: "annotate", href: "#annotate" },
+  { question: "How should a new screen be laid out?", format: "wireframe", href: "#wireframe" },
   { question: "What's in the system?", format: "grid", href: "#grid" },
   { question: "What's the answer in one sentence?", format: "Plain Markdown", href: null },
 ] as const;
@@ -341,19 +343,87 @@ blocks:
     key: "wireframe",
     title: "Wireframe",
     category: "structure",
-    description: "Show where content goes. Use layers for system boundaries.",
+    description:
+      "Sketch a screen layout fast with a window frame, action buttons, and sidebar spans.",
     yaml: `lang: en
-title: "Workspace layout"
+title: "Playground layout sketch"
 blocks:
   - kind: wireframe
+    frame: "playground"
+    actions: ["Share", "Guide", "Export"]
+    layout: sidebar
     columns: 3
     zones:
-      - label: "Workspace bar"
-        span: 3
-      - label: "Files"
+      - label: "Examples rail"
+        rowSpan: 2
+        items: ["Structure", "Data", "Guidance"]
+      - label: "Context & status bar"
+        span: 2
+        note: "Active block title and compile telemetry"
+      - label: "YAML editor"
+        height: lg
+        tone: accent
+        note: "Line numbers + live validation"
+      - label: "Live preview"
+        height: lg
+        badge: "Preview"
+        note: "Instant DOM render + HTML tab"`,
+    galleryYaml: `lang: en
+title: "Playground layout"
+blocks:
+  - kind: wireframe
+    frame: "playground"
+    actions: ["Share", "Export"]
+    layout: sidebar
+    columns: 3
+    zones:
+      - label: "Rail"
+        rowSpan: 2
+      - label: "Context bar"
+        span: 2
       - label: "Editor"
-      - label: "Preview"
-        undecided: true`,
+        tone: accent
+      - label: "Preview"`,
+  },
+  {
+    key: "annotate",
+    title: "Screenshot markup",
+    category: "structure",
+    description:
+      "Point directly at UI changes on any screenshot with red markers instead of vague prose.",
+    yaml: `lang: en
+title: "Proposed Playground toolbar edit"
+blocks:
+  - kind: annotate
+    title: "Where the new Share button goes"
+    src: "/samples/playground-ui.svg"
+    marks:
+      - type: box
+        x: 61
+        y: 13
+        w: 11.5
+        h: 7.5
+        dashed: true
+        tag: "+ Share"
+        label: "Add Share button here"
+        note: "Sits next to Block guide without crowding the editor bar."
+      - type: arrow
+        from: [66, 46]
+        to: [62, 38]
+        label: "Keep Preview / HTML tabs grouped"
+        note: "Output switch stays anchored above the preview stage."`,
+    galleryYaml: `lang: en
+title: "UI markup"
+blocks:
+  - kind: annotate
+    src: "/samples/playground-ui.svg"
+    marks:
+      - type: box
+        x: 61
+        y: 13
+        w: 11.5
+        h: 7.5
+        dashed: true`,
   },
 ];
 

@@ -17,7 +17,7 @@ Why compiling YAML to a file path matters for every turn:
 | Approach | Agent output tokens | Context pollution | Theme & layout consistency |
 | --- | ---: | --- | --- |
 | Hand-written HTML + CSS + SVG | ~2,500–4,500 tokens | Entire HTML sits in transcript | Varies every turn; dark mode breaks easily |
-| `tk2 render -` (20–35 lines YAML) | **~220–380 tokens** | **~60 tokens** (JSON `{ path, blocks, bytes }`) | Deterministic Calma Light & Dark + Pele SVG |
+| `tk2 render -` (20–35 lines YAML) | **~220–380 tokens** | **~60 tokens** (JSON `{ path, blocks, bytes }`) | Deterministic Light & Dark theme + Pele SVG |
 
 Passing `path` instead of raw HTML cuts visual artifact token cost by **~85–90%** and eliminates broken SVG coordinates and contrast bugs.
 

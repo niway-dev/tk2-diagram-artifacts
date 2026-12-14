@@ -10,6 +10,7 @@ import {
 export const CLI_VERSION = "0.1.0";
 
 export const SCHEMA_RENDER_RESULT = "tk2.render-result/1" as const;
+export const SCHEMA_GRID_RESULT = "tk2.grid-result/1" as const;
 export const SCHEMA_VALIDATE_RESULT = "tk2.validate-result/1" as const;
 export const SCHEMA_INFO = "tk2.schema/1" as const;
 export const SCHEMA_SKILLS_INSTALL_RESULT = "tk2.skills-install-result/1" as const;
@@ -29,6 +30,15 @@ export interface RenderResult {
   lang: string;
   blocks: number;
   diagrams: number;
+  bytes: number;
+}
+
+export interface GridResult {
+  schema: typeof SCHEMA_GRID_RESULT;
+  ok: true;
+  path: string;
+  width: number | null;
+  height: number | null;
   bytes: number;
 }
 
@@ -160,7 +170,7 @@ export const BLOCK_SCHEMAS: Record<BlockKind, BlockSchemaDoc> = {
     - title: "@tk2/core"
       badge: "Pure TS"
       tone: accent
-      body: "Schema validation and Calma HTML/SVG rendering."`,
+      body: "Schema validation and HTML/SVG rendering."`,
   },
   layers: {
     summary: "Horizontal stacked architecture bands showing responsibilities across tiers.",
@@ -176,7 +186,7 @@ export const BLOCK_SCHEMAS: Record<BlockKind, BlockSchemaDoc> = {
   layers:
     - name: "Presentation"
       tone: accent
-      items: ["Calma CSS", "Responsive HTML", "Standalone SVG"]`,
+      items: ["Built-in Light/Dark CSS", "Responsive HTML", "Standalone SVG"]`,
   },
   compare: {
     summary: "Side-by-side option cards highlighting trade-offs and a recommended choice.",
@@ -279,24 +289,78 @@ export const BLOCK_SCHEMAS: Record<BlockKind, BlockSchemaDoc> = {
       detail: "tk2 render spec.yaml"`,
   },
   wireframe: {
-    summary: "Low-fidelity screen or layout zone sketch with optional undecided dashed zones.",
+    summary:
+      "Low-fidelity UI screen or layout mockup with optional window frame, action stubs, sidebar layout, row/column spans, and undecided dashed zones.",
     required: ["kind", "zones[{ label }]"],
     optional: [
       "title",
-      "columns (2|3)",
+      "frame (string|boolean)",
+      "actions[]",
+      "columns (2|3|4)",
+      "layout (equal|sidebar|sidebar-wide)",
       "zones[].note",
-      "zones[].span (1|2|3)",
+      "zones[].span (1|2|3|4)",
+      "zones[].rowSpan (1|2|3)",
+      "zones[].height (sm|md|lg)",
+      "zones[].tone",
+      "zones[].badge",
       "zones[].undecided",
       "zones[].items[]",
     ],
     example: `- kind: wireframe
-  columns: 2
+  frame: "playground"
+  actions: ["Share", "Guide", "Export"]
+  layout: sidebar
+  columns: 3
   zones:
-    - label: "Navigation"
-      items: ["Specs", "Preview"]
-    - label: "Export panel"
-      undecided: true
-      note: "TBD: PNG export"`,
+    - label: "Examples rail"
+      rowSpan: 2
+      items: ["Structure", "Data"]
+    - label: "Context bar"
+      span: 2
+    - label: "YAML editor"
+      height: lg
+      tone: accent
+    - label: "Live preview"
+      height: lg`,
+  },
+  annotate: {
+    summary:
+      "Screenshot or UI image with red markers (box, ring, arrow, pin), optional 10x10 calibration grid, percentage or auto-converted pixel coordinates, and a numbered change legend. Local paths are inlined automatically by CLI render.",
+    required: ["kind", "src", "marks[{ type, ... }] (or grid: true)"],
+    optional: [
+      "title",
+      "caption",
+      "alt",
+      "unit (percent|px)",
+      "imageWidth",
+      "imageHeight",
+      "grid (boolean)",
+      "marks[].x",
+      "marks[].y",
+      "marks[].w",
+      "marks[].h",
+      "marks[].from ([x, y])",
+      "marks[].to ([x, y])",
+      "marks[].tag",
+      "marks[].label",
+      "marks[].note",
+      "marks[].tone (danger|accent|good|warn)",
+      "marks[].dashed",
+    ],
+    example: `- kind: annotate
+  title: "Proposed toolbar change"
+  src: ./screenshot.png
+  unit: px
+  marks:
+    - type: box
+      x: 708
+      y: 76
+      w: 102
+      h: 32
+      dashed: true
+      tag: "+ Share"
+      label: "Place Share action next to Block guide"`,
   },
 };
 

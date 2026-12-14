@@ -41,7 +41,9 @@ function buildNodeHighlightCss(diagramId: string, block: DiagramBlock): string {
       const labelSelectors = ids
         .map((id) => `${scope} .pele-node[data-id="${escapeCssAttr(id)}"] .pele-label`)
         .join(",\n");
-      rules.push(`${labelSelectors} {\n  font-weight: 600;\n  fill: var(--tk-fg);\n}`);
+      rules.push(
+        `${labelSelectors} {\n  font-weight: 600;\n  font-size: 0.92em;\n  letter-spacing: -0.01em;\n  fill: var(--tk-fg);\n}`,
+      );
     }
   };
 
@@ -60,6 +62,9 @@ function buildNodeHighlightCss(diagramId: string, block: DiagramBlock): string {
   return rules.join("\n");
 }
 
+const PELE_FONT_UI = 'Inter, system-ui, -apple-system, "Segoe UI", "Noto Sans", Roboto, sans-serif';
+const PELE_FONT_MONO = 'ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace';
+
 export function renderPeleDiagram(
   block: DiagramBlock,
   index: number,
@@ -73,8 +78,8 @@ export function renderPeleDiagram(
     autoDirection: block.autoDirection ?? true,
     directionBreakpoint: 540,
     padding: 12,
-    fontFamily: CALMA.fonts.ui,
-    fontFamilyMono: CALMA.fonts.mono,
+    fontFamily: PELE_FONT_UI,
+    fontFamilyMono: PELE_FONT_MONO,
     monospace: ["members", "attributes", "files"],
   });
 
@@ -93,8 +98,8 @@ export function renderStandaloneSvg(source: string, theme: "light" | "dark" = "l
   const result = peleRender(source.trim(), {
     fontSize: 14,
     padding: 16,
-    fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif',
-    fontFamilyMono: 'ui-monospace, "SF Mono", Menlo, monospace',
+    fontFamily: PELE_FONT_UI,
+    fontFamilyMono: PELE_FONT_MONO,
   });
 
   const styleBlock = `<style>

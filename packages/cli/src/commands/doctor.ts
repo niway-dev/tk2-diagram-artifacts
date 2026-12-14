@@ -51,13 +51,19 @@ export function runDoctor(argv: string[]): DoctorResult | string {
     });
   }
 
-  // 3. Skill installed at ~/.agents/skills/tk2
-  const skillFile = join(homedir(), ".agents", "skills", "tk2", "SKILL.md");
-  const skillInstalled = existsSync(skillFile);
+  // 3. Global skill installed (~/.agents/skills/tk2 and ~/.claude/skills/tk2)
+  const globalSkillFiles = [
+    join(homedir(), ".agents", "skills", "tk2", "SKILL.md"),
+    join(homedir(), ".claude", "skills", "tk2", "SKILL.md"),
+  ];
+  const installedFiles = globalSkillFiles.filter((p) => existsSync(p));
+  const skillInstalled = installedFiles.length > 0;
   checks.push({
     name: "skill-installed",
     ok: skillInstalled,
-    detail: skillInstalled ? skillFile : `missing ${skillFile} (run 'tk2 skills install')`,
+    detail: skillInstalled
+      ? installedFiles.join(", ")
+      : `missing global skill (run 'tk2 skills install --global')`,
   });
 
   // 4. tk2 binary in PATH

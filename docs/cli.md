@@ -12,7 +12,7 @@
 
 ### `tk2 render <file|->`
 
-Compiles a YAML or JSON `ArtifactSpec` (or a raw `.mmd` Mermaid file when `--format svg` is used) into Calma HTML or themed standalone SVG.
+Compiles a YAML or JSON `ArtifactSpec` (or a raw `.mmd` Mermaid file when `--format svg` is used) into self-contained HTML or themed standalone SVG. Local image paths in `annotate` blocks are embedded automatically as base64 data URIs.
 
 ```bash
 # Pipe YAML from stdin (default: embed-ready HTML in temp file)
@@ -29,7 +29,7 @@ tk2 render examples/uml-sequence.yaml --format svg --theme light -o /tmp/sequenc
 | --- | --- | --- | --- |
 | `-o, --output` | `<path>` \| `-` | temp file | Output file path. Pass `-` to write raw HTML/SVG directly to `stdout`. |
 | `--format` | `html` \| `svg` | `html` | Output format. `svg` renders the first `diagram` block (or a raw `.mmd` input). |
-| `--standalone` | boolean | `false` | Adds full-page Calma canvas padding and a Light/Dark toggle button. |
+| `--standalone` | boolean | `false` | Adds full-page canvas padding and a Light/Dark toggle button. |
 | `--theme` | `auto` \| `light` \| `dark` | spec `theme` or `auto` | Color theme (`svg` defaults to `light`). |
 | `--lang` | `en` \| `es` \| `pt` \| `fr` | spec `lang` or `en` | Overrides UI chrome language (`Copy`, `Recommended`, `Unchanged`, `Action`, etc.). |
 
@@ -45,6 +45,27 @@ Success payload (`tk2.render-result/1`):
   "blocks": 3,
   "diagrams": 1,
   "bytes": 28410
+}
+```
+
+### `tk2 grid <image-path>`
+
+Overlays a labeled 10×10 (`0–100%`) coordinate ruler on any local screenshot and reports its detected pixel dimensions (`width`, `height`) so an agent can place `annotate` markers accurately without guessing.
+
+```bash
+tk2 grid ./screenshot.png
+```
+
+Success payload (`tk2.grid-result/1`):
+
+```json
+{
+  "schema": "tk2.grid-result/1",
+  "ok": true,
+  "path": "/tmp/tk2/grid-screenshot-a1b2c3d4.html",
+  "width": 1329,
+  "height": 1022,
+  "bytes": 248120
 }
 ```
 
@@ -72,7 +93,7 @@ On invalid input, exits with code `2` and emits `tk2.error/1` with `issues[]`.
 
 ### `tk2 schema [block]`
 
-Prints the compact spec grammar for all 12 blocks or a single block (e.g., `tk2 schema table`, `tk2 schema diagram`). Designed so agents fetch one block's fields on demand without loading full documentation.
+Prints the compact spec grammar for all 13 blocks or a single block (e.g., `tk2 schema table`, `tk2 schema annotate`). Designed so agents fetch one block's fields on demand without loading full documentation.
 
 ```bash
 tk2 schema
