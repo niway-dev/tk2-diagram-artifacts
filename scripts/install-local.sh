@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install the global `tk2` command and the tk2 skill from this clone.
 # For contributors: it builds the CLI and links the clone's files, so edits show up at once.
-# Package users run `npm i -g tk2 && tk2 skills install`, which copies instead.
+# Package users run `npm i -g @niway-dev/tk2 && tk2 skills install`, which copies instead.
 #   scripts/install-local.sh              build and link everything (idempotent)
 #   scripts/install-local.sh --uninstall  remove the links this script made
 # A pre-existing real file or directory at a target is moved to
@@ -81,7 +81,7 @@ if [[ "$mode" == install ]]; then
   (cd "$root" && bun run build:cli)
   [[ -x "$root/packages/cli/bin/tk2.js" ]] || chmod +x "$root/packages/cli/bin/tk2.js"
   apply link
-  echo "note    this links tk2 and its skill from your clone, for contributors; if you installed the npm package, run \`npm i -g tk2 && tk2 skills install\` instead (it copies the skill)"
+  echo "note    this links tk2 and its skill from your clone, for contributors; if you installed the npm package, run \`npm i -g @niway-dev/tk2 && tk2 skills install\` instead (it copies the skill)"
   case ":$PATH:" in
     *":$home/.local/bin:"*) ;;
     *) echo "warn    $home/.local/bin is not on your PATH; add it in your shell profile" >&2 ;;

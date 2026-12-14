@@ -99,7 +99,9 @@ export function runDoctor(argv: string[]): DoctorResult | string {
   checks.push({
     name: "tk2-in-path",
     ok: tk2Path !== null,
-    detail: tk2Path ?? "tk2 not found in PATH (run 'npm i -g tk2' or 'scripts/install-local.sh')",
+    detail:
+      tk2Path ??
+      "tk2 not found in PATH (run 'npm i -g @niway-dev/tk2' or 'scripts/install-local.sh')",
   });
 
   return {

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Install the packed `tk2` tarball the way a user would and check that it runs on Node alone. No
+# Install the packed `@niway-dev/tk2` tarball the way a user would and check that it runs on Node alone. No
 # model call and no registry write.
 #
-# `tk2` (packages/cli) depends only on `pele` and `yaml`, has no install scripts and does not need
+# `@niway-dev/tk2` (packages/cli) depends only on `pele` and `yaml`, has no install scripts and does not need
 # Bun. This script proves that: it unpacks the tarball, drops its `dependencies` (npm cannot omit a
 # regular dependency), installs that copy globally from an empty cache with the registry on a closed
 # port and --ignore-scripts, then copies the two dependencies in from this checkout's node_modules
@@ -77,7 +77,7 @@ tar -xzf "$tarball" -C "$work/unpacked"
 node -e '
   const p = JSON.parse(require("fs").readFileSync(process.argv[1] + "/package/package.json", "utf8"));
   const errors = [];
-  if (p.name !== "tk2") errors.push(`name is ${JSON.stringify(p.name)}, expected "tk2"`);
+  if (p.name !== "@niway-dev/tk2") errors.push(`name is ${JSON.stringify(p.name)}, expected "@niway-dev/tk2"`);
   if (p.private !== false) errors.push(`private is ${JSON.stringify(p.private)}, expected false`);
   const deps = p.dependencies || {};
   if (Object.keys(deps).sort().join(",") !== "pele,yaml") errors.push(`dependencies are ${JSON.stringify(deps)}, expected exactly pele and yaml`);
@@ -89,7 +89,7 @@ node -e '
   }
   if (errors.length) { console.error(errors.join("\n")); process.exit(1); }
 ' "$work/unpacked" || fail "package.json of the tarball is not publishable"
-ok "package.json: name tk2, private false, dependencies pele and yaml with concrete ranges, no install scripts"
+ok "package.json: name @niway-dev/tk2, private false, dependencies pele and yaml with concrete ranges, no install scripts"
 
 # --- install it with a closed registry ---------------------------------------------------------
 
@@ -99,11 +99,11 @@ tar -czf "$work/tk2-nodeps.tgz" -C "$work/unpacked" package
 
 prefix="$work/prefix"
 npm install --global --prefix "$prefix" --offline --registry "$dead_registry" --ignore-scripts --no-audit --no-fund "$work/tk2-nodeps.tgz" >/dev/null
-installed="$prefix/lib/node_modules/tk2"
-[[ -f "$installed/package.json" ]] || installed="$prefix/node_modules/tk2" # Windows layout
-[[ -f "$installed/package.json" ]] || fail "npm i -g did not install tk2 under $prefix"
+installed="$prefix/lib/node_modules/@niway-dev/tk2"
+[[ -f "$installed/package.json" ]] || installed="$prefix/node_modules/@niway-dev/tk2" # Windows layout
+[[ -f "$installed/package.json" ]] || fail "npm i -g did not install @niway-dev/tk2 under $prefix"
 version="$(node -p 'require(process.argv[1]).version' "$installed/package.json")"
-ok "npm i -g of the tarball (without its dependencies) installed tk2 $version without a registry"
+ok "npm i -g of the tarball (without its dependencies) installed @niway-dev/tk2 $version without a registry"
 
 bin="$prefix/bin"
 [[ -e "$bin/tk2" ]] || bin="$prefix" # Windows layout
@@ -198,10 +198,10 @@ mkdir "$project"
   cd "$project"
   npm init -y >/dev/null
   npm install --offline --registry "$dead_registry" --ignore-scripts --no-audit --no-fund "$work/tk2-nodeps.tgz" >/dev/null
-  copy_dependencies "$project/node_modules/tk2"
+  copy_dependencies "$project/node_modules/@niway-dev/tk2"
   got="$(npm exec --offline --registry "$dead_registry" -- tk2 --version)"
   [[ "$got" == "tk2 $version" ]] || { echo "FAIL  npm exec tk2 --version printed '$got'" >&2; exit 1; }
 ) || fail "npm exec -- tk2 --version failed from the installed copy"
 ok "npm exec -- tk2 --version from the installed copy, no registry -> tk2 $version"
 
-echo "verified tk2 $version"
+echo "verified @niway-dev/tk2 $version"

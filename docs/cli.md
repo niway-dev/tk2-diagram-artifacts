@@ -5,9 +5,9 @@
 ## Install
 
 ```bash
-npm i -g tk2           # or: bun add -g tk2   (or run once with: npx tk2 --help)
-tk2 skills install     # installs /tk2 globally for your agents
-tk2 doctor             # verifies runtime, Pele rendering, skill & PATH
+npm i -g @niway-dev/tk2  # or: bun add -g @niway-dev/tk2 (or run once: npx @niway-dev/tk2 --help)
+tk2 skills install       # installs /tk2 globally for your agents
+tk2 doctor               # verifies runtime, Pele rendering, skill & PATH
 ```
 
 Requires Node.js >= 20 or Bun >= 1.4.5. The package has two runtime dependencies (`pele`, `yaml`), no install scripts, and makes no network calls at runtime. Agents: follow [agent-install.md](agent-install.md); audit details are in [on-your-machine.md](on-your-machine.md).
