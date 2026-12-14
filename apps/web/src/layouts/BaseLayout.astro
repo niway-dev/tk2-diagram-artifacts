@@ -4,7 +4,7 @@ import "../styles/calma.css";
 interface Props {
   title: string;
   description?: string;
-  activeNav?: "home" | "playground" | "docs" | "blog";
+  activeNav?: "home" | "playground" | "benchmarks" | "docs" | "blog";
   wide?: boolean;
 }
 
@@ -58,6 +58,7 @@ const {
 
         <a href="/" class:list={["nav-hide-sm", { "is-active": activeNav === "home" }]}>Home</a>
         <a href="/playground" class:list={[{ "is-active": activeNav === "playground" }]}>Playground</a>
+        <a href="/benchmarks" class:list={[{ "is-active": activeNav === "benchmarks" }]}>Benchmarks</a>
         <a href="/docs" class:list={[{ "is-active": activeNav === "docs" }]}>Docs</a>
         <a href="/blog" class:list={[{ "is-active": activeNav === "blog" }]}>Blog</a>
         <a
@@ -146,6 +147,7 @@ const {
         <span>Pele + Bun + TS 7 · Local-first · MIT</span>
         <div class="flex-wrap" style="gap:18px">
           <a href="/playground">Playground</a>
+          <a href="/benchmarks">Benchmarks</a>
           <a href="/docs">Docs</a>
           <a href="/blog">Blog</a>
           <a

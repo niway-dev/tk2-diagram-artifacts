@@ -1,0 +1,144 @@
+eyebrow: tk2 BENCHMARK HARNESS · DOGFOODED REPORT
+title: "Does tk2 save tokens, latency, and visual defects vs hand-written HTML?"
+subtitle: "Across artifact tasks, With tk2 changed output tokens by -53.7% and thread history footprint by -40.8% vs Hand-written HTML (8/8 visual pass vs 8/8)."
+lang: en
+theme: auto
+blocks:
+  - kind: kpis
+    title: "Headline Deltas: With tk2 vs Hand-written HTML"
+    items:
+      - label: Output tokens (With tk2)
+        value: "2,165"
+        note: "vs 4,679 hand-written HTML (-53.7%)"
+        tone: good
+      - label: Thread history (With tk2)
+        value: "2,675"
+        note: "vs 4,522 hand-written HTML (-40.8%)"
+        tone: good
+      - label: Visual pass rate (With tk2)
+        value: 8/8
+        note: vs 8/8 hand-written HTML (Chromium)
+        tone: good
+      - label: Simple-control abstention
+        value: 2/2
+        note: With tk2 abstained · 2/2 hand-written
+        tone: good
+  - kind: metrics
+    title: Cost & Context Footprint by Model (Hand-written HTML vs With tk2)
+    groups:
+      - title: Average API-equivalent cost per case (stacked)
+        hint: USD · lower is better
+        max: 117
+        items:
+          - label: Sonnet · HTML
+            display: $0.086 avg
+            highlight: false
+            segments:
+              - value: 0.01
+                label: Input
+                tone: neutral
+              - value: 39.81
+                label: Cache R/W
+                tone: warn
+              - value: 46.02
+                label: Output
+                tone: accent
+          - label: Sonnet · tk2
+            display: $0.057 avg
+            highlight: true
+            segments:
+              - value: 0.01
+                label: Input
+                tone: neutral
+              - value: 39.01
+                label: Cache R/W
+                tone: warn
+              - value: 18.3
+                label: Output
+                tone: accent
+          - label: Codex · HTML
+            display: $0.101 avg
+            highlight: false
+            segments:
+              - value: 34.82
+                label: Input
+                tone: neutral
+              - value: 25.79
+                label: Cache R/W
+                tone: warn
+              - value: 40.73
+                label: Output
+                tone: accent
+          - label: Codex · tk2
+            display: $0.071 avg
+            highlight: true
+            segments:
+              - value: 30.11
+                label: Input
+                tone: neutral
+              - value: 17.87
+                label: Cache R/W
+                tone: warn
+              - value: 23.44
+                label: Output
+                tone: accent
+      - title: Conversation history footprint left behind
+        hint: Est. tokens re-read on every future turn · lower is better
+        max: 7063
+        items:
+          - label: Sonnet · HTML
+            value: 2903
+            display: "2,903 tok/turn"
+            highlight: false
+            tone: neutral
+          - label: Sonnet · tk2
+            value: 1332
+            display: "1,332 tok/turn"
+            highlight: true
+            tone: good
+          - label: Codex · HTML
+            value: 6141
+            display: "6,141 tok/turn"
+            highlight: false
+            tone: neutral
+          - label: Codex · tk2
+            value: 4017
+            display: "4,017 tok/turn"
+            highlight: true
+            tone: good
+  - kind: table
+    title: Per-Case Benchmark Matrix
+    caption: "Hand-written HTML = agent writes HTML/CSS/SVG manually without tk2. With tk2 = agent pipes compact YAML to `tk2 render -`. Retries shows validation_retries (llm_roundtrips)."
+    highlightCol: Hist tok
+    highlightRows:
+      - 2
+      - 4
+      - 6
+      - 8
+      - 10
+      - 12
+      - 14
+      - 16
+      - 18
+      - 20
+    compact: true
+    markdown: "| Case | Model | Approach | Out tok | Hist tok | Cost | Time | Retries | Visual / Control |\n| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |\n| `01-wall-of-synthesis` | Claude Sonnet 5.5 | [muted:Hand-written HTML] | 4,659 | 2,317 | $0.090 | 30.2s | 0 (2rt) | [ok:Pass] |\n| `01-wall-of-synthesis` | Claude Sonnet 5.5 | [accent:With tk2] | 2,182 | 1,305 | $0.066 | 14.4s | 0 (2rt) | [ok:Pass] |\n| `01-wall-of-synthesis` | Codex | [muted:Hand-written HTML] | 3,466 | 5,246 | $0.123 | 85.0s | 5 (11rt) | [ok:Pass] |\n| `01-wall-of-synthesis` | Codex | [accent:With tk2] | 3,401 | 6,867 | $0.135 | 80.4s | 0 (11rt) | [ok:Pass] |\n| `02-tangled-flow` | Claude Sonnet 5.5 | [muted:Hand-written HTML] | 6,575 | 3,081 | $0.112 | 41.5s | 0 (2rt) | [ok:Pass] |\n| `02-tangled-flow` | Claude Sonnet 5.5 | [accent:With tk2] | 1,744 | 1,064 | $0.055 | 12.8s | 0 (2rt) | [ok:Pass] |\n| `02-tangled-flow` | Codex | [muted:Hand-written HTML] | 3,175 | 4,544 | $0.118 | 78.3s | 4 (8rt) | [ok:Pass] |\n| `02-tangled-flow` | Codex | [accent:With tk2] | 2,228 | 3,904 | $0.078 | 56.2s | 1 (5rt) | [ok:Pass] |\n| `03-messy-comparison` | Claude Sonnet 5.5 | [muted:Hand-written HTML] | 6,465 | 3,465 | $0.112 | 38.0s | 0 (2rt) | [ok:Pass] |\n| `03-messy-comparison` | Claude Sonnet 5.5 | [accent:With tk2] | 1,939 | 1,113 | $0.058 | 13.7s | 0 (2rt) | [ok:Pass] |\n| `03-messy-comparison` | Codex | [muted:Hand-written HTML] | 3,764 | 5,228 | $0.134 | 92.4s | 6 (9rt) | [ok:Pass] |\n| `03-messy-comparison` | Codex | [accent:With tk2] | 1,095 | 2,367 | $0.069 | 29.5s | 0 (4rt) | [ok:Pass] |\n| `04-incident-status` | Claude Sonnet 5.5 | [muted:Hand-written HTML] | 5,264 | 2,748 | $0.096 | 32.4s | 0 (2rt) | [ok:Pass] |\n| `04-incident-status` | Claude Sonnet 5.5 | [accent:With tk2] | 3,170 | 1,847 | $0.079 | 18.8s | 0 (3rt) | [ok:Pass] |\n| `04-incident-status` | Codex | [muted:Hand-written HTML] | 4,060 | 9,545 | $0.117 | 99.3s | 2 (7rt) | [ok:Pass] |\n| `04-incident-status` | Codex | [accent:With tk2] | 1,560 | 2,930 | $0.057 | 40.1s | 0 (4rt) | [ok:Pass] |\n| `05-simple-control` | Claude Sonnet 5.5 | [muted:Hand-written HTML] | 322 | 215 | $0.019 | 5.0s | 0 (1rt) | [ok:Abstained] |\n| `05-simple-control` | Claude Sonnet 5.5 | [accent:With tk2] | 366 | 245 | $0.028 | 5.1s | 0 (1rt) | [ok:Abstained] |\n| `05-simple-control` | Codex | [muted:Hand-written HTML] | 83 | 77 | $0.015 | 5.9s | 0 (1rt) | [ok:Abstained] |\n| `05-simple-control` | Codex | [accent:With tk2] | 87 | 78 | $0.018 | 7.7s | 0 (1rt) | [ok:Abstained] |"
+  - kind: compare
+    title: "Evidence Synthesis: Where With tk2 Wins vs Overhead"
+    columns:
+      - title: Measured Advantages (With tk2)
+        badge: Evidence
+        tone: good
+        items:
+          - "+ **Output tokens (-53.7%):** `With tk2` averaged 2,165 output tokens vs 4,679 for Hand-written HTML."
+          - "+ **Long-thread footprint (-40.8%):** Leaves 2,675 tokens in conversation history vs 4,522 for Hand-written HTML (saves ~9,236 tokens over 5 follow-up turns)."
+          - + **Turn-1 API cost (-33.7%):** $0.075 avg vs $0.113 Hand-written HTML.
+          - + **Latency (-46.5%):** 33.2s avg vs 62.1s Hand-written HTML.
+          - "+ **Visual reliability:** 8/8 `With tk2` artifacts passed all Chromium checks (0 console errors, 0 overflow @ 728/360px, 0 SVG clips, Light+Dark) vs 8/8 Hand-written HTML."
+      - title: Overhead & Optimization Levers
+        badge: Watch
+        tone: warn
+        items:
+          - "- **Skill prompt overhead:** Loading `skills/tk2/SKILL.md` adds ~1,374 prompt tokens upfront (breaks even after ~1 follow-up turn(s) of thread re-reads)."
+          - "- **Validation retries:** 1 with `tk2` vs 17 with Hand-written HTML."
+caveat: "Generated 2026-12-14T15:43:11.382Z @ 6bea8db. Completed 20/20 runs (0 skipped, 0 errors). History footprint uses a deterministic 4 chars/token heuristic across all models so cross-model comparisons share one ruler. Cost uses provider-reported USD when available (Claude) and standard list API rates otherwise (Codex/Neon)."
