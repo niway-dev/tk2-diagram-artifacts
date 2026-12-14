@@ -1,6 +1,6 @@
 {
   "name": "@tk2/cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Agent-first CLI for compiling tk2 YAML specs into Calma visual artifacts.",
   "license": "MIT",
   "type": "module",
