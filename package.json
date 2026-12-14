@@ -22,7 +22,7 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
-    "build:cli": "bun run --filter @tk2/cli build",
+    "build:cli": "bun run --filter tk2 build",
     "build:web": "bun run --filter @tk2/web build",
     "lint": "oxlint packages apps test bench",
     "format": "oxfmt packages apps test bench",
@@ -32,6 +32,7 @@
     "bench": "bun run bench/run.ts",
     "bench:visual": "bun run bench/verify-visual.ts",
     "bench:report": "bun run bench/report.ts",
+    "verify:package": "scripts/verify-package.sh",
     "verify": "bun run lint && bun run format:check && bun run check-types && bun run test && bun run build"
   },
   "devDependencies": {

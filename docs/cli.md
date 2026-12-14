@@ -2,6 +2,16 @@
 
 `tk2` is a non-interactive, local-first CLI designed for AI agents and scripts. Every command emits a single deterministic, versioned JSON object to `stdout` (unless `-o -` explicitly requests raw HTML/SVG) and uses stable exit codes.
 
+## Install
+
+```bash
+npm i -g tk2           # or: bun add -g tk2   (or run once with: npx tk2 --help)
+tk2 skills install     # installs /tk2 globally for your agents
+tk2 doctor             # verifies runtime, Pele rendering, skill & PATH
+```
+
+Requires Node.js >= 20 or Bun >= 1.4.5. The package has two runtime dependencies (`pele`, `yaml`), no install scripts, and makes no network calls at runtime. Agents: follow [agent-install.md](agent-install.md); audit details are in [on-your-machine.md](on-your-machine.md).
+
 ## Global rules
 
 - **Zero prompts:** Every behavior is controlled by explicit flags or stdin.
@@ -114,27 +124,30 @@ Success payload (`tk2.schema-result/1`):
 
 ### `tk2 skills install`
 
-Installs the public `skills/tk2/SKILL.md` skill into an agent skills directory.
+Installs the public `skills/tk2/SKILL.md` skill so agents discover `/tk2`. By default it copies the skill into `~/.agents/skills/tk2` and `~/.claude/skills/tk2`, and into any existing `~/.claude-*` or `$CLAUDE_CONFIG_DIR` skill directories.
 
 ```bash
-tk2 skills install --global
-tk2 skills install --project
+tk2 skills install
+tk2 skills install --project ./my-repo
+tk2 skills install --symlink
 ```
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `--global` | default | Installs into `~/.agents/skills/tk2/SKILL.md`. |
-| `--project` | `false` | Installs into `./.agents/skills/tk2/SKILL.md` in the current repo. |
-| `--force` | `false` | Overwrites an existing installed skill file. |
+| `--global` | default | Installs into the global agent skill directories listed above. Implied when `--project` is absent. |
+| `--project <dir>` | none | Also installs into `<dir>/.claude/skills/tk2`. |
+| `--copy` | default | Copies the skill files (works from an npm install). |
+| `--symlink` | `false` | Symlinks the skill directory instead; needs a local clone of this repository. Conflicts with `--copy`. |
 
-Success payload (`tk2.skills-result/1`):
+Success payload (`tk2.skills-install-result/1`):
 
 ```json
 {
-  "schema": "tk2.skills-result/1",
-  "installed": true,
-  "scope": "global",
-  "path": "/home/user/.agents/skills/tk2/SKILL.md"
+  "schema": "tk2.skills-install-result/1",
+  "ok": true,
+  "mode": "copy",
+  "targets": ["/home/user/.agents/skills/tk2", "/home/user/.claude/skills/tk2"],
+  "source": "bundled:skills/tk2/SKILL.md"
 }
 ```
 
@@ -163,7 +176,7 @@ Success payload (`tk2.init-result/1`):
 
 ### `tk2 doctor`
 
-Checks local runtime health: Bun/Node availability, `@tk2/core` + Pele SVG render sanity check, `tk2` binary on `PATH`, and installed skill status.
+Checks local health: Node.js >= 20 or Bun >= 1.4.5, a Pele SVG render smoke test, the installed global skill, and `tk2` on `PATH`. It exits `0` only when every check passes.
 
 ```bash
 tk2 doctor
@@ -176,9 +189,10 @@ Success payload (`tk2.doctor-result/1`):
   "schema": "tk2.doctor-result/1",
   "ok": true,
   "checks": [
-    { "name": "runtime", "ok": true, "detail": "bun 1.4.5" },
-    { "name": "pele", "ok": true, "detail": "flowchart SVG rendered" },
-    { "name": "skill", "ok": true, "detail": "/home/user/.agents/skills/tk2/SKILL.md" }
+    { "name": "runtime", "ok": true, "detail": "Node.js 22.11.0" },
+    { "name": "pele-render", "ok": true, "detail": "rendered smoke-test SVG (4210 bytes)" },
+    { "name": "skill-installed", "ok": true, "detail": "/home/user/.agents/skills/tk2/SKILL.md" },
+    { "name": "tk2-in-path", "ok": true, "detail": "/usr/local/bin/tk2" }
   ]
 }
 ```

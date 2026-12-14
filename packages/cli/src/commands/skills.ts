@@ -3,6 +3,7 @@ import {
   existsSync,
   lstatSync,
   mkdirSync,
+  readdirSync,
   realpathSync,
   rmSync,
   symlinkSync,
@@ -11,9 +12,12 @@ import {
 } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { HELP_TEXT, parseFlags } from "../args.ts";
 import { CliError, SCHEMA_SKILLS_INSTALL_RESULT, type SkillsInstallResult } from "../formats.ts";
 
+// Minimal fallback used only when no skills/tk2/SKILL.md can be found on disk.
+// The npm tarball always ships the exact skills/tk2/SKILL.md next to dist/cli.js.
 const BUNDLED_SKILL_MD = `---
 name: tk2
 description: Compile short YAML specs into crisp visual artifacts, UI wireframes, annotated screenshots, and Pele diagrams using the local tk2 CLI. Use whenever synthesizing multiple sources, comparing benchmarks/options, explaining architectures or flows, proposing UI edits on a screenshot, or presenting a decision brief with a CTA.
@@ -43,7 +47,11 @@ function findSkillSourceDir(): string | null {
     return resolve(envDir);
   }
 
-  const seeds = [import.meta.dir, dirname(safeRealpath(process.execPath)), process.cwd()];
+  const seeds = [
+    dirname(fileURLToPath(import.meta.url)),
+    dirname(safeRealpath(process.execPath)),
+    process.cwd(),
+  ];
 
   for (const seed of seeds) {
     let current = resolve(seed);
@@ -59,6 +67,29 @@ function findSkillSourceDir(): string | null {
   }
 
   return null;
+}
+
+function globalSkillTargets(): string[] {
+  const home = homedir();
+  const targets = [join(home, ".agents", "skills", "tk2"), join(home, ".claude", "skills", "tk2")];
+
+  // Alternate Claude profiles (~/.claude-personal, ~/.claude-work, ...).
+  try {
+    for (const entry of readdirSync(home, { withFileTypes: true })) {
+      if (entry.isDirectory() && entry.name.startsWith(".claude-")) {
+        targets.push(join(home, entry.name, "skills", "tk2"));
+      }
+    }
+  } catch {
+    // unreadable home directory: keep the defaults
+  }
+
+  const configDir = process.env.CLAUDE_CONFIG_DIR;
+  if (configDir && existsSync(configDir)) {
+    targets.push(join(resolve(configDir), "skills", "tk2"));
+  }
+
+  return [...new Set(targets)];
 }
 
 function getPathKind(target: string): "none" | "symlink" | "entry" {
@@ -118,10 +149,7 @@ export function runSkills(argv: string[]): SkillsInstallResult | string {
 
   const targets: string[] = [];
   if (installGlobal) {
-    targets.push(
-      join(homedir(), ".agents", "skills", "tk2"),
-      join(homedir(), ".claude", "skills", "tk2"),
-    );
+    targets.push(...globalSkillTargets());
   }
   if (projectDir !== undefined) {
     targets.push(join(resolve(projectDir), ".claude", "skills", "tk2"));

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   BLOCK_KINDS,
   SpecValidationError,
@@ -7,7 +8,19 @@ import {
   type ValidationIssue,
 } from "@tk2/core";
 
-export const CLI_VERSION = "0.1.0";
+// `src/formats.ts` and the bundled `dist/cli.js` both sit one level below package.json.
+function readCliVersion(): string {
+  try {
+    const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
+      version?: unknown;
+    };
+    return typeof pkg.version === "string" ? pkg.version : "0.0.0";
+  } catch {
+    return "0.0.0";
+  }
+}
+
+export const CLI_VERSION = readCliVersion();
 
 export const SCHEMA_RENDER_RESULT = "tk2.render-result/1" as const;
 export const SCHEMA_GRID_RESULT = "tk2.grid-result/1" as const;
