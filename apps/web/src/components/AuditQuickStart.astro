@@ -1,0 +1,69 @@
+---
+import { AUDIT_INSTALL_PROMPT } from "../data/catalog";
+
+interface Props {
+  idPrefix?: string;
+  sectionId?: string;
+}
+
+const { idPrefix = "audit", sectionId = "quick-start" } = Astro.props;
+const promptId = `${idPrefix}-install-prompt`;
+---
+
+<section class="site-section" id={sectionId}>
+  <h2>Review before you install.</h2>
+  <p class="section-lead">
+    Paste this prompt into your coding agent. It clones <code class="tk-code">tk2</code> into a
+    temporary directory first, audits every file against{" "}
+    <a
+      class="text-link"
+      href="https://github.com/niway-dev/tk2-diagram-artifacts/blob/main/docs/on-your-machine.md"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      docs/on-your-machine.md
+    </a>
+    , and waits for your explicit approval before installing anything.
+  </p>
+
+  <div class="surface-card" style="padding:22px 24px">
+    <div class="row-between" style="flex-wrap:wrap;margin-bottom:14px">
+      <div class="audit-steps" style="margin-bottom:0">
+        <span class="audit-pill">1. Clone to /tmp (read-only)</span>
+        <span class="audit-pill">2. Audit vs on-your-machine.md</span>
+        <span class="audit-pill">3. Approve → Install</span>
+      </div>
+      <button
+        type="button"
+        class="btn btn-primary"
+        data-copy-target={promptId}
+        data-copied-label="Copied prompt"
+      >
+        <svg
+          aria-hidden="true"
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M8 8h13v13H8zM4 16H3V3h13v1" />
+        </svg>
+        Copy agent prompt
+      </button>
+    </div>
+
+    <pre id={promptId} class="audit-prompt-box">{AUDIT_INSTALL_PROMPT}</pre>
+
+    <details class="surface-details" style="margin:14px 0 0;background:var(--tk-bg)">
+      <summary>Or inspect &amp; install manually</summary>
+      <pre>git clone --depth 1 https://github.com/niway-dev/tk2-diagram-artifacts.git /tmp/tk2
+cd /tmp/tk2 &amp;&amp; cat docs/on-your-machine.md
+bun install --frozen-lockfile &amp;&amp; ./scripts/install-local.sh
+tk2 doctor</pre>
+    </details>
+  </div>
+</section>

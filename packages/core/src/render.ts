@@ -17,6 +17,59 @@ export interface RenderHtmlResult {
   lang: string;
 }
 
+export interface RenderFragmentOptions {
+  lang?: string;
+  includeHeader?: boolean;
+  includeCaveat?: boolean;
+  scopePrefix?: string;
+}
+
+export interface RenderFragmentResult {
+  html: string;
+  extraCss: string;
+  blocks: number;
+  diagrams: number;
+  lang: string;
+}
+
+export function renderArtifactFragment(
+  spec: ArtifactSpec,
+  options: RenderFragmentOptions = {},
+): RenderFragmentResult {
+  const lang = options.lang ?? spec.lang ?? "en";
+  const ui = resolveUiStrings(lang);
+  const includeHeader = options.includeHeader ?? false;
+  const includeCaveat = options.includeCaveat ?? false;
+
+  const {
+    html: blocksHtml,
+    extraCss,
+    diagramCount,
+  } = renderBlocks(spec.blocks, ui, options.scopePrefix ?? "");
+
+  const header = includeHeader
+    ? `<header class="tk-header">
+  ${spec.eyebrow ? `<div class="tk-eyebrow">${esc(spec.eyebrow)}</div>` : ""}
+  <h1 class="tk-title">${esc(spec.title)}</h1>
+  ${spec.subtitle ? `<p class="tk-subtitle">${esc(spec.subtitle)}</p>` : ""}
+</header>`
+    : "";
+
+  const footer =
+    includeCaveat && spec.caveat ? `<footer class="tk-caveat">${esc(spec.caveat)}</footer>` : "";
+
+  const styleTag = extraCss ? `<style>${extraCss}</style>` : "";
+  const html = `${styleTag}<div class="tk-root">${header}${blocksHtml}${footer}</div>`;
+
+  return {
+    html,
+    extraCss,
+    blocks: spec.blocks.length,
+    diagrams: diagramCount,
+    lang,
+  };
+}
+
 function buildInteractiveScript(needsCopy: boolean, standalone: boolean, ui: UiStrings): string {
   if (!needsCopy && !standalone) return "";
   const lines: string[] = [];

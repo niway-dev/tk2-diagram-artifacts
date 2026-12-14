@@ -25,8 +25,13 @@ export type {
   StepsBlock,
   WireframeBlock,
 } from "./schema.ts";
-export { renderArtifactHtml, renderArtifactSvg } from "./render.ts";
-export type { RenderHtmlOptions, RenderHtmlResult } from "./render.ts";
+export { renderArtifactHtml, renderArtifactSvg, renderArtifactFragment } from "./render.ts";
+export type {
+  RenderHtmlOptions,
+  RenderHtmlResult,
+  RenderFragmentOptions,
+  RenderFragmentResult,
+} from "./render.ts";
 export { renderStandaloneSvg } from "./pele.ts";
 export { resolveTable, parseInlineCellText, renderSafeInlineMarkdown } from "./markdown-table.ts";
 export { CALMA, buildStylesheet } from "./calma.ts";

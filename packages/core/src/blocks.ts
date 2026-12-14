@@ -60,8 +60,12 @@ ${sectionHead(block.title)}
 </section>`;
 }
 
-function renderDiagram(block: DiagramBlock, diagramIndex: number): { html: string; css: string } {
-  const rendered = renderPeleDiagram(block, diagramIndex);
+function renderDiagram(
+  block: DiagramBlock,
+  diagramIndex: number,
+  scopePrefix = "",
+): { html: string; css: string } {
+  const rendered = renderPeleDiagram(block, diagramIndex, scopePrefix);
   const html = `<section class="tk-block tk-card">
 ${sectionHead(block.title, rendered.type)}
 <div class="tk-diagram-frame">
@@ -427,7 +431,11 @@ export interface RenderedBlocksResult {
   diagramCount: number;
 }
 
-export function renderBlocks(blocks: Block[], ui: UiStrings): RenderedBlocksResult {
+export function renderBlocks(
+  blocks: Block[],
+  ui: UiStrings,
+  scopePrefix = "",
+): RenderedBlocksResult {
   const parts: string[] = [];
   const cssParts: string[] = [];
   let diagramCount = 0;
@@ -439,7 +447,7 @@ export function renderBlocks(blocks: Block[], ui: UiStrings): RenderedBlocksResu
         parts.push(renderKpis(block));
         break;
       case "diagram": {
-        const res = renderDiagram(block, diagramCount++);
+        const res = renderDiagram(block, diagramCount++, scopePrefix);
         parts.push(res.html);
         if (res.css) cssParts.push(res.css);
         break;

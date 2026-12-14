@@ -60,8 +60,12 @@ function buildNodeHighlightCss(diagramId: string, block: DiagramBlock): string {
   return rules.join("\n");
 }
 
-export function renderPeleDiagram(block: DiagramBlock, index: number): RenderedDiagram {
-  const id = `d${index + 1}`;
+export function renderPeleDiagram(
+  block: DiagramBlock,
+  index: number,
+  scopePrefix = "",
+): RenderedDiagram {
+  const id = `${scopePrefix}d${index + 1}`;
   const result: RenderResult = peleRender(block.source.trim(), {
     idPrefix: `tk2-${id}-`,
     fontSize: block.fontSize ?? 14,
