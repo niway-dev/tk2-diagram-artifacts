@@ -1,5 +1,6 @@
 import { HELP_TEXT } from "./args.ts";
 import { runDoctor } from "./commands/doctor.ts";
+import { runGrid } from "./commands/grid.ts";
 import { runInit } from "./commands/init.ts";
 import { runRender } from "./commands/render.ts";
 import { runSchema } from "./commands/schema.ts";
@@ -29,7 +30,7 @@ export async function runCli(argv: string[]): Promise<number> {
           {
             path: "command",
             message: `unknown command "${topic}"`,
-            hint: "use one of: render, validate, schema, skills, init, doctor",
+            hint: "use one of: render, grid, validate, schema, skills, init, doctor",
           },
         ]);
       }
@@ -46,6 +47,9 @@ export async function runCli(argv: string[]): Promise<number> {
     switch (cmd) {
       case "render":
         result = await runRender(rest);
+        break;
+      case "grid":
+        result = runGrid(rest);
         break;
       case "validate":
         result = await runValidate(rest);
@@ -67,7 +71,7 @@ export async function runCli(argv: string[]): Promise<number> {
           {
             path: "command",
             message: `unknown command "${cmd}"`,
-            hint: "use one of: render, validate, schema, skills, init, doctor",
+            hint: "use one of: render, grid, validate, schema, skills, init, doctor",
           },
         ]);
     }

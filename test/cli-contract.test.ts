@@ -180,7 +180,8 @@ describe("tk2 CLI contract", () => {
     expect(full.locales).toContain("es");
     expect(full.tones).toEqual(["neutral", "accent", "good", "warn", "muted"]);
     expect(full.themes).toEqual(["auto", "light", "dark"]);
-    expect(Object.keys(full.blocks).length).toBe(12);
+    expect(Object.keys(full.blocks).length).toBe(13);
+    expect(full.blocks.annotate).toBeDefined();
 
     const tableRes = runTk2(["schema", "table"]);
     expect(tableRes.exitCode).toBe(0);
@@ -198,6 +199,105 @@ describe("tk2 CLI contract", () => {
     const badErr = JSON.parse(badRes.stderr);
     expect(badErr.schema).toBe("tk2.error/1");
     expect(badErr.code).toBe("UNKNOWN_BLOCK_KIND");
+  });
+
+  test("render inlines local annotate image as base64 data URI and reports missing files cleanly", () => {
+    const dir = makeTempDir("tk2-annotate-");
+    const imgPath = join(dir, "sample.png");
+    // 1x1 transparent PNG bytes
+    const pngBytes = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      "base64",
+    );
+    writeFileSync(imgPath, pngBytes);
+
+    const specPath = join(dir, "markup.yaml");
+    writeFileSync(
+      specPath,
+      `title: "Button placement"
+blocks:
+  - kind: annotate
+    src: ./sample.png
+    marks:
+      - type: box
+        x: 60
+        y: 12
+        w: 14
+        h: 8
+        tag: "+ Share"
+        label: "Place new button here"
+`,
+      "utf8",
+    );
+
+    const res = runTk2(["render", specPath, "-o", "-"]);
+    expect(res.exitCode).toBe(0);
+    expect(res.stderr).toBe("");
+    expect(res.stdout).toContain("data:image/png;base64,iVBORw0KGgo");
+    expect(res.stdout).toContain("Place new button here");
+
+    const missingRes = runTk2(["render", "-", "-o", "-"], {
+      cwd: dir,
+      stdin: `title: "Missing image"
+blocks:
+  - kind: annotate
+    src: ./does-not-exist.png
+    marks:
+      - { type: pin, x: 50, y: 50 }
+`,
+    });
+    expect(missingRes.exitCode).toBe(1);
+    const err = JSON.parse(missingRes.stderr);
+    expect(err.schema).toBe("tk2.error/1");
+    expect(err.code).toBe("IO_READ_ERROR");
+  });
+
+  test("grid overlays a 0-100% ruler and reports PNG dimensions; render auto-converts unit: px", () => {
+    const dir = makeTempDir("tk2-grid-");
+    const svgPath = join(dir, "mock.svg");
+    writeFileSync(
+      svgPath,
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 500"><rect width="1000" height="500" fill="#fff"/></svg>',
+      "utf8",
+    );
+
+    const gridRes = runTk2(["grid", svgPath]);
+    expect(gridRes.exitCode).toBe(0);
+    expect(gridRes.stderr).toBe("");
+    const gridPayload = JSON.parse(gridRes.stdout);
+    expect(gridPayload.schema).toBe("tk2.grid-result/1");
+    expect(gridPayload.ok).toBe(true);
+    expect(gridPayload.width).toBe(1000);
+    expect(gridPayload.height).toBe(500);
+    expect(existsSync(gridPayload.path)).toBe(true);
+    const gridHtml = readFileSync(gridPayload.path, "utf8");
+    expect(gridHtml).toContain("tk-ann-grid-svg");
+    expect(gridHtml).toContain("data:image/svg+xml;base64,");
+    rmSync(gridPayload.path, { force: true });
+
+    // render with unit: px and NO manual imageWidth/imageHeight — CLI reads dimensions from file header!
+    const pxSpecPath = join(dir, "px-spec.yaml");
+    writeFileSync(
+      pxSpecPath,
+      `title: "Auto px conversion"
+blocks:
+  - kind: annotate
+    src: ./mock.svg
+    unit: px
+    marks:
+      - type: box
+        x: 200
+        y: 100
+        w: 400
+        h: 50
+        label: "Pixel box"
+`,
+      "utf8",
+    );
+    const pxRes = runTk2(["render", pxSpecPath, "-o", "-"]);
+    expect(pxRes.exitCode).toBe(0);
+    expect(pxRes.stdout).toContain("left:20%;top:20%;width:40%;height:10%");
+    expect(pxRes.stdout).toContain("1000×500 px");
   });
 
   test("init is idempotent in a temp directory (created -> unchanged -> updated -> unchanged)", () => {

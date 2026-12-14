@@ -7,19 +7,20 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
 <BaseLayout
   title="Docs — tk2"
-  description="Agent guide: audit-first setup, visual decision matrix, all 12 Calma blocks with live previews, and the agent-first CLI loop."
+  description="Agent guide: audit-first setup, visual decision matrix, all 13 visual blocks with live previews, and the agent-first CLI loop."
   activeNav="docs"
 >
   <!-- Agent guide intro -->
   <section class="site-section" style="padding-bottom:44px">
     <h2 style="font-size:clamp(34px,3.8vw,50px)">Agent guide</h2>
     <p class="section-lead">
-      Give your agent the skill, then ask a question as usual. Try{" "}
-      <em>“Show me where a request can fail during sign-in.”</em>
+      Install <code class="tk-code">tk2</code> globally once—zero per-repo setup. Your agent picks it
+      up automatically, or you can invoke <code class="tk-code">/tk2</code> right after any answer
+      to turn it into a diagram, wireframe, or annotated screenshot.
     </p>
     <div class="flex-wrap">
       <a class="btn" href="#quick-start">Quick start</a>
-      <a class="btn" href="#blocks">12 blocks</a>
+      <a class="btn" href="#blocks">13 blocks</a>
       <a class="btn" href="#cli">Agent loop &amp; CLI</a>
     </div>
   </section>
@@ -62,7 +63,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     <div class="row-between" style="flex-wrap:wrap;margin-top:26px;margin-bottom:10px">
       <p style="margin:0">Each example renders live with <code class="tk-code">@tk2/core</code> and opens in the Playground.</p>
       <div class="filter-pills flex-wrap" role="group" aria-label="Filter blocks by category" style="gap:6px">
-        <button type="button" data-filter="all" aria-pressed="true">All (12)</button>
+        <button type="button" data-filter="all" aria-pressed="true">All (13)</button>
         <button type="button" data-filter="structure" aria-pressed="false">Structure</button>
         <button type="button" data-filter="data" aria-pressed="false">Data</button>
         <button type="button" data-filter="guidance" aria-pressed="false">Guidance</button>
@@ -127,12 +128,13 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
     <details class="surface-details">
       <summary>CLI commands</summary>
-      <pre>tk2 doctor                  Check Bun, Pele, PATH, and installed skill
-tk2 skills install          Install skills/tk2/SKILL.md (--global or --project)
-tk2 init                    Insert idempotent &lt;!-- tk2:begin/end --&gt; trigger in AGENTS.md
+      <pre>tk2 doctor                  Check Bun, Pele, PATH, and global /tk2 skill
+tk2 skills install          Install /tk2 globally into ~/.agents/skills and ~/.claude/skills
 tk2 render -                Compile YAML from stdin to an HTML/SVG file (returns JSON path)
+tk2 grid &lt;image&gt;            Overlay a 0–100% coordinate ruler on a screenshot + print W×H px
 tk2 validate -              Validate YAML without writing output
-tk2 schema [block]          Print compact JSON schema for all blocks or a single block</pre>
+tk2 schema [block]          Print compact JSON schema for all blocks or a single block
+tk2 init                    (Optional) Pin a tk2 pointer block inside a repo AGENTS.md</pre>
     </details>
 
     <details class="surface-details">
@@ -160,7 +162,7 @@ tk2 schema [block]          Print compact JSON schema for all blocks or a single
     {
       "path": "blocks[0].kind",
       "message": "unknown block kind \\"chart\\"",
-      "hint": "use one of: kpis, diagram, grid, layers, compare, table, metrics, callout, copybox, decision, steps, wireframe"
+      "hint": "use one of: kpis, diagram, grid, layers, compare, table, metrics, callout, copybox, decision, steps, wireframe, annotate"
     }
   ]
 }`}</pre>

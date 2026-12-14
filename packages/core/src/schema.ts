@@ -196,7 +196,11 @@ export interface StepsBlock {
 export interface WireframeZone {
   label: string;
   note?: string;
-  span?: 1 | 2 | 3;
+  span?: 1 | 2 | 3 | 4;
+  rowSpan?: 1 | 2 | 3;
+  height?: "sm" | "md" | "lg";
+  tone?: Tone;
+  badge?: string;
   undecided?: boolean;
   items?: string[];
 }
@@ -204,8 +208,42 @@ export interface WireframeZone {
 export interface WireframeBlock {
   kind: "wireframe";
   title?: string;
-  columns?: 2 | 3;
+  frame?: string | boolean;
+  actions?: string[];
+  columns?: 2 | 3 | 4;
+  layout?: "equal" | "sidebar" | "sidebar-wide";
   zones: WireframeZone[];
+}
+
+export type AnnotateTone = "danger" | "accent" | "good" | "warn";
+export type AnnotateUnit = "percent" | "px";
+
+export interface AnnotateMark {
+  type: "box" | "ring" | "arrow" | "pin";
+  x?: number;
+  y?: number;
+  w?: number;
+  h?: number;
+  from?: [number, number];
+  to?: [number, number];
+  tag?: string;
+  label?: string;
+  note?: string;
+  tone?: AnnotateTone;
+  dashed?: boolean;
+}
+
+export interface AnnotateBlock {
+  kind: "annotate";
+  title?: string;
+  caption?: string;
+  src: string;
+  alt?: string;
+  unit?: AnnotateUnit;
+  imageWidth?: number;
+  imageHeight?: number;
+  grid?: boolean;
+  marks?: AnnotateMark[];
 }
 
 export type Block =
@@ -220,7 +258,8 @@ export type Block =
   | CopyboxBlock
   | DecisionBlock
   | StepsBlock
-  | WireframeBlock;
+  | WireframeBlock
+  | AnnotateBlock;
 
 export type BlockKind = Block["kind"];
 
@@ -266,9 +305,13 @@ export const BLOCK_KINDS: readonly BlockKind[] = [
   "decision",
   "steps",
   "wireframe",
+  "annotate",
 ] as const;
 
 const VALID_TONES = new Set<Tone>(["neutral", "accent", "good", "warn", "muted"]);
+const VALID_ANNOTATE_TONES = new Set<AnnotateTone>(["danger", "accent", "good", "warn"]);
+const VALID_ANNOTATE_TYPES = new Set<AnnotateMark["type"]>(["box", "ring", "arrow", "pin"]);
+const VALID_ANNOTATE_UNITS = new Set<AnnotateUnit>(["percent", "px"]);
 const VALID_THEMES = new Set<ThemeMode>(["auto", "light", "dark"]);
 const VALID_KINDS = new Set<BlockKind>(BLOCK_KINDS);
 
@@ -508,6 +551,132 @@ export function validateSpec(input: unknown): ArtifactSpec {
             issues.push({
               path: `${p}.zones`,
               message: "required non-empty array of layout zones",
+            });
+          } else {
+            rawBlock.zones.forEach((zone, i) => {
+              if (!isRecord(zone) || !asNonEmptyString(zone.label)) {
+                issues.push({ path: `${p}.zones[${i}]`, message: "requires label" });
+              } else {
+                checkTone(zone.tone, `${p}.zones[${i}].tone`, issues);
+              }
+            });
+          }
+          checkStringArray(rawBlock.actions, `${p}.actions`, issues);
+          break;
+        }
+        case "annotate": {
+          if (!asNonEmptyString(rawBlock.src)) {
+            issues.push({
+              path: `${p}.src`,
+              message: "required non-empty image path, URL, or data URI",
+              hint: "pass a local file path (inlined by CLI), https:// URL, or data:image/... URI",
+            });
+          }
+          if (
+            rawBlock.unit !== undefined &&
+            (typeof rawBlock.unit !== "string" ||
+              !VALID_ANNOTATE_UNITS.has(rawBlock.unit as AnnotateUnit))
+          ) {
+            issues.push({
+              path: `${p}.unit`,
+              message: `invalid unit "${String(rawBlock.unit)}"`,
+              hint: "use percent (default, 0–100) or px",
+            });
+          }
+          if (
+            rawBlock.imageWidth !== undefined &&
+            (typeof rawBlock.imageWidth !== "number" || rawBlock.imageWidth <= 0)
+          ) {
+            issues.push({
+              path: `${p}.imageWidth`,
+              message: "imageWidth must be a positive number",
+            });
+          }
+          if (
+            rawBlock.imageHeight !== undefined &&
+            (typeof rawBlock.imageHeight !== "number" || rawBlock.imageHeight <= 0)
+          ) {
+            issues.push({
+              path: `${p}.imageHeight`,
+              message: "imageHeight must be a positive number",
+            });
+          }
+          const isGridOnly = rawBlock.grid === true;
+          const marksVal = rawBlock.marks;
+          if (!isGridOnly && (!Array.isArray(marksVal) || marksVal.length === 0)) {
+            issues.push({
+              path: `${p}.marks`,
+              message: "required non-empty array of screenshot markers (or set grid: true)",
+              hint: "each mark needs type (box|ring|arrow|pin) and coordinates in % or px",
+            });
+          } else if (marksVal !== undefined && !Array.isArray(marksVal)) {
+            issues.push({
+              path: `${p}.marks`,
+              message: "expected an array of markers",
+            });
+          } else if (Array.isArray(marksVal)) {
+            marksVal.forEach((mark, i) => {
+              const mp = `${p}.marks[${i}]`;
+              if (!isRecord(mark)) {
+                issues.push({ path: mp, message: "mark must be an object" });
+                return;
+              }
+              const mType = mark.type;
+              if (
+                typeof mType !== "string" ||
+                !VALID_ANNOTATE_TYPES.has(mType as AnnotateMark["type"])
+              ) {
+                issues.push({
+                  path: `${mp}.type`,
+                  message: `invalid mark type "${String(mType)}"`,
+                  hint: "use one of: box, ring, arrow, pin",
+                });
+                return;
+              }
+              if (
+                mark.tone !== undefined &&
+                (typeof mark.tone !== "string" ||
+                  !VALID_ANNOTATE_TONES.has(mark.tone as AnnotateTone))
+              ) {
+                issues.push({
+                  path: `${mp}.tone`,
+                  message: `invalid annotate tone "${String(mark.tone)}"`,
+                  hint: "use one of: danger, accent, good, warn",
+                });
+              }
+              if (mType === "arrow") {
+                const validPair = (v: unknown) =>
+                  Array.isArray(v) &&
+                  v.length === 2 &&
+                  typeof v[0] === "number" &&
+                  typeof v[1] === "number";
+                if (!validPair(mark.from) || !validPair(mark.to)) {
+                  issues.push({
+                    path: mp,
+                    message: "arrow mark requires numeric [x, y] pairs for 'from' and 'to'",
+                    hint: "coordinates are percentages 0–100 (or pixels when unit: px)",
+                  });
+                }
+              } else if (mType === "pin") {
+                if (typeof mark.x !== "number" || typeof mark.y !== "number") {
+                  issues.push({
+                    path: mp,
+                    message: "pin mark requires numeric 'x' and 'y'",
+                  });
+                }
+              } else {
+                if (
+                  typeof mark.x !== "number" ||
+                  typeof mark.y !== "number" ||
+                  typeof mark.w !== "number" ||
+                  typeof mark.h !== "number"
+                ) {
+                  issues.push({
+                    path: mp,
+                    message: `${mType} mark requires numeric 'x', 'y', 'w', and 'h'`,
+                  });
+                }
+              }
             });
           }
           break;

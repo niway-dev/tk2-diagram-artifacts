@@ -2,93 +2,426 @@
 import { BLOCK_CATALOG, FULL_BRIEF_YAML } from "../data/catalog";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
-const playgroundItems = [
+type PlaygroundGroupId = "structure" | "data" | "guidance" | "composite";
+
+interface PlaygroundItem {
+  key: string;
+  title: string;
+  badge: string;
+  group: PlaygroundGroupId;
+  description: string;
+  yaml: string;
+  docHref: string;
+}
+
+const playgroundItems: PlaygroundItem[] = [
   ...BLOCK_CATALOG.map((b) => ({
     key: b.key as string,
     title: b.title,
+    badge: b.key as string,
+    group: b.category as PlaygroundGroupId,
+    description: b.description,
     yaml: b.yaml,
     docHref: `/docs#${b.key}`,
   })),
   {
     key: "brief",
     title: "Full architecture brief",
+    badge: "4 blocks",
+    group: "composite",
+    description: "Combine KPIs, diagram, table, and decision into one cohesive brief.",
     yaml: FULL_BRIEF_YAML,
     docHref: "/docs#blocks",
   },
 ];
+
+const groups: { id: PlaygroundGroupId; label: string; items: PlaygroundItem[] }[] = [
+  {
+    id: "structure",
+    label: "Structure",
+    items: playgroundItems.filter((i) => i.group === "structure"),
+  },
+  {
+    id: "data",
+    label: "Data",
+    items: playgroundItems.filter((i) => i.group === "data"),
+  },
+  {
+    id: "guidance",
+    label: "Guidance",
+    items: playgroundItems.filter((i) => i.group === "guidance"),
+  },
+  {
+    id: "composite",
+    label: "Multi-block",
+    items: playgroundItems.filter((i) => i.group === "composite"),
+  },
+];
+
+const initialItem = playgroundItems[0]!;
+const initialLines = initialItem.yaml.split("\n").length;
+const initialGutter = Array.from({ length: initialLines }, (_, i) => i + 1).join("\n");
 ---
 
 <BaseLayout
   title="Playground — tk2"
-  description="Live client-side tk2 YAML to Calma artifact playground powered by @tk2/core and Pele."
+  description="Live client-side tk2 YAML playground powered by @tk2/core and Pele."
   activeNav="playground"
+  wide={true}
 >
-  <section class="site-section" style="padding-top:44px">
-    <div class="row-between" style="flex-wrap:wrap;gap:16px">
-      <div>
-        <h2 style="font-size:clamp(32px,3.6vw,46px)">Playground</h2>
-        <p style="margin-top:8px;font-size:15.5px">
-          Edit the YAML on the left to compile live in your browser with{" "}
-          <code class="tk-code">@tk2/core</code> and <code class="tk-code">pele</code>. Zero
-          backend.
+  <section class="pg-section">
+    <div class="pg-header">
+      <div class="pg-header-copy">
+        <h1 class="pg-title">Playground</h1>
+        <p class="pg-subtitle">
+          Edit YAML and compile live in your browser with <code class="tk-code">@tk2/core</code> and{" "}
+          <code class="tk-code">pele</code>. Zero backend.
         </p>
       </div>
 
-      <div class="flex-wrap" style="gap:10px">
-        <select id="pg-select" class="ctrl" aria-label="Select example">
-          {playgroundItems.map((item) => <option value={item.key}>{item.title}</option>)}
-        </select>
-        <button type="button" id="pg-download" class="btn">Download HTML</button>
+      <div class="pg-header-actions">
+        <a id="pg-doc-link" class="btn pg-btn-sm" href={initialItem.docHref}>
+          Block guide
+          <svg
+            aria-hidden="true"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M5 12h14m-6-6 6 6-6 6" />
+          </svg>
+        </a>
+        <button type="button" id="pg-download" class="btn btn-primary pg-btn-sm">
+          <svg
+            aria-hidden="true"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 3v12m-5-4 5 5 5-5M4 19h16" />
+          </svg>
+          <span class="pg-btn-label">Download HTML</span>
+        </button>
       </div>
     </div>
 
-    <div class="split-card" style="margin-top:22px">
-      <div class="split-info" style="border-left:none;border-right:1px solid var(--tk-border)">
-        <div class="row-between">
-          <strong style="font-size:13.5px">YAML</strong>
-          <button type="button" id="pg-reset" class="btn" style="padding:6px 11px;font-size:13px">
-            Reset
-          </button>
+    <div class="pg-workbench" id="pg-workbench">
+      <!-- Desktop categorized preset rail -->
+      <aside class="pg-rail" id="pg-rail" aria-label="Examples">
+        <div class="pg-rail-sticky">
+          <div class="pg-rail-head">
+            <span class="pg-rail-title">Examples</span>
+            <span class="pg-rail-count">{playgroundItems.length}</span>
+          </div>
+
+          <nav class="pg-rail-groups" aria-label="Block presets">
+            {
+              groups.map((group) => (
+                <div class="pg-group">
+                  <div class="pg-group-label">{group.label}</div>
+                  <ul class="pg-group-list">
+                    {group.items.map((item) => (
+                      <li>
+                        <button
+                          type="button"
+                          class="pg-preset-btn"
+                          data-pg-preset={item.key}
+                          aria-current={item.key === initialItem.key ? "true" : "false"}
+                        >
+                          <span class="pg-preset-name">
+                            <span class="pg-dirty-dot" aria-hidden="true" />
+                            <span>{item.title}</span>
+                          </span>
+                          <span class="pg-preset-kind">{item.badge}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))
+            }
+          </nav>
         </div>
+      </aside>
 
-        <textarea
-          id="pg-editor"
-          class="pg-editor"
-          aria-label="YAML specification"
-          spellcheck="false"
-        >{playgroundItems[0]?.yaml}</textarea>
-
-        <div class="row-between" style="flex-wrap:wrap">
-          <button
-            type="button"
-            id="pg-copy"
-            class="btn"
-            style="padding:7px 12px;font-size:13px"
-          >
-            <svg
-              aria-hidden="true"
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
+      <!-- Main studio area -->
+      <div class="pg-main">
+        <!-- Context & custom Calma picker bar -->
+        <div class="pg-context">
+          <div class="pg-context-left">
+            <button
+              type="button"
+              id="pg-rail-toggle"
+              class="btn-icon pg-rail-toggle"
+              aria-label="Toggle examples sidebar"
+              aria-pressed="true"
+              title="Toggle examples sidebar"
             >
-              <path d="M8 8h13v13H8zM4 16H3V3h13v1" />
-            </svg>
-            Copy YAML
-          </button>
-          <a id="pg-doc-link" class="text-link" href="/docs#diagram">Block guide →</a>
-        </div>
-      </div>
+              <svg
+                aria-hidden="true"
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d="M9 4v16" />
+              </svg>
+            </button>
 
-      <div class="split-visual" style="align-content:safe center">
-        <div id="pg-preview" aria-live="polite" style="width:100%"></div>
+            <!-- Custom Calma Popover Picker (replaces native <select> on compact/collapsed layouts) -->
+            <div class="pg-picker-wrap">
+              <button
+                type="button"
+                id="pg-picker-trigger"
+                class="pg-picker-trigger"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                aria-controls="pg-popover"
+              >
+                <span class="pg-picker-trigger-title" id="pg-picker-title">{initialItem.title}</span>
+                <code class="tk-code pg-picker-trigger-kind" id="pg-picker-kind">
+                  {initialItem.badge}
+                </code>
+                <svg
+                  class="pg-picker-chevron"
+                  aria-hidden="true"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.9"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+
+              <div
+                id="pg-popover"
+                class="pg-popover"
+                role="listbox"
+                aria-label="Choose an example"
+                hidden
+              >
+                {
+                  groups.map((group) => (
+                    <div class="pg-popover-group">
+                      <div class="pg-group-label">{group.label}</div>
+                      {group.items.map((item) => (
+                        <button
+                          type="button"
+                          role="option"
+                          class="pg-popover-item"
+                          data-pg-preset={item.key}
+                          aria-selected={item.key === initialItem.key ? "true" : "false"}
+                        >
+                          <div class="pg-popover-item-top">
+                            <span class="pg-preset-name">
+                              <span class="pg-dirty-dot" aria-hidden="true" />
+                              <span>{item.title}</span>
+                            </span>
+                            <span class="pg-preset-kind">{item.badge}</span>
+                          </div>
+                          <span class="pg-popover-item-desc">{item.description}</span>
+                        </button>
+                      ))}
+                    </div>
+                  ))
+                }
+              </div>
+            </div>
+
+            <div class="pg-active-meta">
+              <div class="pg-active-heading">
+                <strong id="pg-active-title">{initialItem.title}</strong>
+                <code class="tk-code" id="pg-active-kind">kind: {initialItem.badge}</code>
+              </div>
+              <p class="pg-active-desc" id="pg-active-desc">{initialItem.description}</p>
+            </div>
+          </div>
+
+          <div class="pg-status" id="pg-status" data-state="ok" aria-live="polite">
+            <span class="pg-status-dot" aria-hidden="true"></span>
+            <span id="pg-status-text">Compiled</span>
+          </div>
+        </div>
+
+        <!-- Split Editor + Output -->
+        <div class="pg-split">
+          <!-- YAML Editor Pane -->
+          <div class="pg-pane pg-pane-editor">
+            <div class="pg-pane-bar">
+              <div class="pg-pane-bar-left">
+                <span class="pg-pane-label">YAML</span>
+                <span class="pg-meta-pill" id="pg-line-count">11 lines</span>
+                <span class="pg-edited-pill" id="pg-edited-pill" hidden>Edited</span>
+              </div>
+
+              <div class="pg-pane-bar-right">
+                <button
+                  type="button"
+                  id="pg-reset"
+                  class="pg-ghost-btn"
+                  disabled
+                  title="Restore original example YAML"
+                >
+                  Reset
+                </button>
+                <button type="button" id="pg-copy" class="pg-ghost-btn">
+                  <svg
+                    aria-hidden="true"
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M8 8h13v13H8zM4 16H3V3h13v1" />
+                  </svg>
+                  <span class="pg-btn-label">Copy</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="pg-editor-wrap">
+              <div class="pg-gutter" id="pg-gutter" aria-hidden="true">{initialGutter}</div>
+              <textarea
+                id="pg-editor"
+                class="pg-editor-input"
+                aria-label="YAML specification"
+                rows={Math.max(initialLines + 1, 22)}
+                spellcheck="false"
+                autocapitalize="off"
+                autocomplete="off"
+                wrap="off">{initialItem.yaml}</textarea>
+            </div>
+          </div>
+
+          <!-- Preview / HTML Output Pane -->
+          <div class="pg-pane pg-pane-output">
+            <div class="pg-pane-bar">
+              <div class="pg-pane-bar-left">
+                <div class="tab-group pg-view-tabs" role="tablist" aria-label="Output view">
+                  <button
+                    type="button"
+                    role="tab"
+                    data-pg-view="preview"
+                    aria-selected="true"
+                    aria-pressed="true"
+                  >
+                    Preview
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    data-pg-view="html"
+                    aria-selected="false"
+                    aria-pressed="false"
+                  >
+                    HTML
+                  </button>
+                </div>
+              </div>
+
+              <div class="pg-pane-bar-right">
+                <button type="button" id="pg-copy-html" class="pg-ghost-btn" hidden>
+                  <svg
+                    aria-hidden="true"
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M8 8h13v13H8zM4 16H3V3h13v1" />
+                  </svg>
+                  <span class="pg-btn-label">Copy HTML</span>
+                </button>
+                <button
+                  type="button"
+                  id="pg-expand"
+                  class="btn-icon"
+                  aria-label="Expand preview"
+                  title="Expand preview"
+                >
+                  <svg
+                    aria-hidden="true"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M4 10V4h6m4 0h6v6m0 4v6h-6M4 14v6h6" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="pg-stage" id="pg-stage-preview">
+              <div id="pg-preview" class="pg-preview-canvas" aria-live="polite"></div>
+            </div>
+
+            <div class="pg-stage pg-stage-code" id="pg-stage-html" hidden>
+              <pre id="pg-html-code" class="pg-html-code"></pre>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
+
+  <!-- Expand Preview Dialog -->
+  <dialog id="pg-dialog" class="surface-dialog pg-dialog">
+    <div class="demo-toolbar">
+      <div class="flex-wrap" style="gap:10px">
+        <strong id="pg-dialog-title" style="font-size:15px">{initialItem.title}</strong>
+        <code class="tk-code" id="pg-dialog-kind">kind: {initialItem.badge}</code>
+      </div>
+      <button type="button" class="btn-icon" id="pg-dialog-close" aria-label="Close expanded preview">
+        <svg
+          aria-hidden="true"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M5 5l14 14M5 19 19 5" />
+        </svg>
+      </button>
+    </div>
+    <div class="demo-stage pg-dialog-stage" id="pg-dialog-stage"></div>
+  </dialog>
 
   <script
     id="pg-data"
@@ -107,6 +440,9 @@ const playgroundItems = [
     interface PgItem {
       key: string;
       title: string;
+      badge: string;
+      group: string;
+      description: string;
       yaml: string;
       docHref: string;
     }
@@ -116,17 +452,48 @@ const playgroundItems = [
     const byKey = new Map(items.map((it) => [it.key, it]));
     const drafts = new Map<string, string>();
 
-    const select = document.getElementById("pg-select") as HTMLSelectElement | null;
-    const editor = document.getElementById("pg-editor") as HTMLTextAreaElement | null;
-    const preview = document.getElementById("pg-preview");
-    const resetBtn = document.getElementById("pg-reset");
-    const copyBtn = document.getElementById("pg-copy");
-    const downloadBtn = document.getElementById("pg-download");
+    const workbench = document.getElementById("pg-workbench");
+    const railToggle = document.getElementById("pg-rail-toggle");
+    const pickerTrigger = document.getElementById("pg-picker-trigger");
+    const pickerTitle = document.getElementById("pg-picker-title");
+    const pickerKind = document.getElementById("pg-picker-kind");
+    const popover = document.getElementById("pg-popover");
+
+    const activeTitleEl = document.getElementById("pg-active-title");
+    const activeKindEl = document.getElementById("pg-active-kind");
+    const activeDescEl = document.getElementById("pg-active-desc");
     const docLink = document.getElementById("pg-doc-link") as HTMLAnchorElement | null;
 
-    function currentKey(): string {
-      return select?.value || items[0]?.key || "diagram";
-    }
+    const statusEl = document.getElementById("pg-status");
+    const statusTextEl = document.getElementById("pg-status-text");
+
+    const editor = document.getElementById("pg-editor") as HTMLTextAreaElement | null;
+    const gutter = document.getElementById("pg-gutter");
+    const lineCountEl = document.getElementById("pg-line-count");
+    const editedPill = document.getElementById("pg-edited-pill");
+    const resetBtn = document.getElementById("pg-reset") as HTMLButtonElement | null;
+    const copyBtn = document.getElementById("pg-copy") as HTMLButtonElement | null;
+    const copyHtmlBtn = document.getElementById("pg-copy-html") as HTMLButtonElement | null;
+    const downloadBtn = document.getElementById("pg-download") as HTMLButtonElement | null;
+
+    const previewEl = document.getElementById("pg-preview");
+    const htmlCodeEl = document.getElementById("pg-html-code");
+    const stagePreview = document.getElementById("pg-stage-preview");
+    const stageHtml = document.getElementById("pg-stage-html");
+    const viewButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-pg-view]"));
+    const presetButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>("[data-pg-preset]")
+    );
+
+    const expandBtn = document.getElementById("pg-expand");
+    const dialog = document.getElementById("pg-dialog") as HTMLDialogElement | null;
+    const dialogTitle = document.getElementById("pg-dialog-title");
+    const dialogKind = document.getElementById("pg-dialog-kind");
+    const dialogStage = document.getElementById("pg-dialog-stage");
+    const dialogClose = document.getElementById("pg-dialog-close");
+
+    let activeKey = items[0]?.key || "diagram";
+    let lastStandaloneHtml = "";
 
     function escapeHtml(s: string): string {
       return s
@@ -136,21 +503,143 @@ const playgroundItems = [
         .replace(/"/g, "&quot;");
     }
 
-    function compile() {
-      if (!editor || !preview) return;
-      const raw = editor.value;
-      drafts.set(currentKey(), raw);
+    function formatBytes(bytes: number): string {
+      if (bytes < 1024) return `${bytes} B`;
+      return `${(bytes / 1024).toFixed(1)} KB`;
+    }
 
+    function getActiveTheme(): "light" | "dark" {
+      return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+    }
+
+    function updateGutter() {
+      if (!editor || !gutter) return;
+      const lines = editor.value.split("\n").length;
+      let nums = "";
+      for (let i = 1; i <= lines; i += 1) {
+        nums += i === lines ? `${i}` : `${i}\n`;
+      }
+      gutter.textContent = nums;
+      const minRows = window.matchMedia("(max-width: 860px)").matches ? 12 : 22;
+      editor.rows = Math.max(lines + 1, minRows);
+      if (lineCountEl) {
+        lineCountEl.textContent = `${lines} ${lines === 1 ? "line" : "lines"}`;
+      }
+    }
+
+    function syncDirtyIndicators() {
+      const activeItem = byKey.get(activeKey);
+      const isActiveDirty = Boolean(activeItem && editor && editor.value !== activeItem.yaml);
+
+      if (editedPill) editedPill.hidden = !isActiveDirty;
+      if (resetBtn) resetBtn.disabled = !isActiveDirty;
+
+      for (const btn of presetButtons) {
+        const key = btn.getAttribute("data-pg-preset");
+        if (!key) continue;
+        const item = byKey.get(key);
+        const draft = drafts.get(key);
+        const dirty = Boolean(item && draft !== undefined && draft !== item.yaml);
+        btn.classList.toggle("is-dirty", dirty);
+      }
+    }
+
+    function syncPresetSelection() {
+      const item = byKey.get(activeKey) ?? items[0];
+      if (!item) return;
+
+      const kindText = item.group === "composite" ? item.badge : `kind: ${item.badge}`;
+
+      if (activeTitleEl) activeTitleEl.textContent = item.title;
+      if (activeKindEl) activeKindEl.textContent = kindText;
+      if (activeDescEl) activeDescEl.textContent = item.description;
+      if (pickerTitle) pickerTitle.textContent = item.title;
+      if (pickerKind) pickerKind.textContent = item.badge;
+      if (docLink) docLink.href = item.docHref;
+
+      for (const btn of presetButtons) {
+        const isCurrent = btn.getAttribute("data-pg-preset") === item.key;
+        if (btn.getAttribute("role") === "option") {
+          btn.setAttribute("aria-selected", isCurrent ? "true" : "false");
+        } else {
+          btn.setAttribute("aria-current", isCurrent ? "true" : "false");
+        }
+      }
+    }
+
+    function setPopoverOpen(open: boolean) {
+      if (!popover || !pickerTrigger) return;
+      popover.hidden = !open;
+      pickerTrigger.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) {
+        const current = popover.querySelector<HTMLButtonElement>(
+          `[data-pg-preset="${activeKey}"]`
+        );
+        current?.focus();
+      }
+    }
+
+    function setView(view: "preview" | "html") {
+      for (const btn of viewButtons) {
+        const isCurrent = btn.getAttribute("data-pg-view") === view;
+        btn.setAttribute("aria-selected", isCurrent ? "true" : "false");
+        btn.setAttribute("aria-pressed", isCurrent ? "true" : "false");
+      }
+      if (stagePreview) stagePreview.hidden = view !== "preview";
+      if (stageHtml) stageHtml.hidden = view !== "html";
+      if (copyHtmlBtn) copyHtmlBtn.hidden = view !== "html";
+    }
+
+    function flashButtonLabel(btn: HTMLButtonElement | null, temporaryLabel: string) {
+      if (!btn) return;
+      const labelEl = btn.querySelector<HTMLElement>(".pg-btn-label");
+      if (!labelEl) return;
+      const original = labelEl.dataset.originalLabel ?? labelEl.textContent ?? "";
+      labelEl.dataset.originalLabel = original;
+      labelEl.textContent = temporaryLabel;
+      setTimeout(() => {
+        labelEl.textContent = original;
+      }, 1400);
+    }
+
+    function compile() {
+      if (!editor || !previewEl) return;
+      const raw = editor.value;
+      drafts.set(activeKey, raw);
+      updateGutter();
+      syncDirtyIndicators();
+
+      const started = performance.now();
       try {
         const spec = parseAndValidateSpec(raw);
         const includeHeader = spec.blocks.length > 1;
-        const { html } = renderArtifactFragment(spec, {
+        const fragment = renderArtifactFragment(spec, {
           scopePrefix: "pg-",
           includeHeader,
           includeCaveat: Boolean(spec.caveat),
         });
-        preview.innerHTML = html;
+        const standalone = renderArtifactHtml(spec, {
+          standalone: true,
+          theme: getActiveTheme(),
+        });
+        const elapsedMs = Math.max(1, Math.round(performance.now() - started));
+        const bytes = new Blob([standalone.html]).size;
+
+        lastStandaloneHtml = standalone.html;
+        previewEl.innerHTML = fragment.html;
+        if (htmlCodeEl) htmlCodeEl.textContent = standalone.html;
+
+        if (statusEl) statusEl.setAttribute("data-state", "ok");
+        if (statusTextEl) {
+          const blockWord = fragment.blocks === 1 ? "block" : "blocks";
+          const diagPart =
+            fragment.diagrams > 0
+              ? ` · ${fragment.diagrams} ${fragment.diagrams === 1 ? "diagram" : "diagrams"}`
+              : "";
+          statusTextEl.textContent = `${fragment.blocks} ${blockWord}${diagPart} · ${formatBytes(bytes)} · ${elapsedMs} ms`;
+        }
       } catch (err) {
+        lastStandaloneHtml = "";
         if (err instanceof SpecValidationError) {
           const list = err.issues
             .map(
@@ -160,36 +649,103 @@ const playgroundItems = [
                 }</li>`
             )
             .join("");
-          preview.innerHTML = `<div class="pg-error"><strong>Check your YAML</strong><ul>${list}</ul></div>`;
+          previewEl.innerHTML = `<div class="pg-error"><strong>Check your YAML</strong><ul>${list}</ul></div>`;
+          if (htmlCodeEl) {
+            htmlCodeEl.textContent = `/* Fix ${err.issues.length} YAML issue(s) to generate HTML */\n${err.issues
+              .map((i) => `- ${i.path}: ${i.message}`)
+              .join("\n")}`;
+          }
+          if (statusEl) statusEl.setAttribute("data-state", "warn");
+          if (statusTextEl) {
+            statusTextEl.textContent = `${err.issues.length} YAML ${err.issues.length === 1 ? "issue" : "issues"}`;
+          }
         } else {
           const msg = err instanceof Error ? err.message : String(err);
-          preview.innerHTML = `<div class="pg-error"><strong>Render error</strong><p>${escapeHtml(msg)}</p></div>`;
+          previewEl.innerHTML = `<div class="pg-error"><strong>Render error</strong><p>${escapeHtml(msg)}</p></div>`;
+          if (htmlCodeEl) htmlCodeEl.textContent = `/* Render error: ${msg} */`;
+          if (statusEl) statusEl.setAttribute("data-state", "warn");
+          if (statusTextEl) statusTextEl.textContent = "Render error";
         }
       }
     }
 
     function loadKey(key: string) {
       const item = byKey.get(key) ?? items[0];
-      if (!item || !select || !editor) return;
-      select.value = item.key;
+      if (!item || !editor) return;
+      activeKey = item.key;
       editor.value = drafts.get(item.key) ?? item.yaml;
-      if (docLink) docLink.href = item.docHref;
+      editor.scrollTop = 0;
+      syncPresetSelection();
+      setPopoverOpen(false);
+
       const url = new URL(window.location.href);
       url.searchParams.set("block", item.key);
       window.history.replaceState({}, "", url.toString());
       compile();
     }
 
-    // Initial key from ?block=
-    const initialParam = new URLSearchParams(window.location.search).get("block");
-    loadKey(initialParam && byKey.has(initialParam) ? initialParam : items[0]?.key || "diagram");
+    // Preset click handlers (both desktop rail and custom popover)
+    for (const btn of presetButtons) {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-pg-preset");
+        if (key) loadKey(key);
+      });
+    }
 
-    select?.addEventListener("change", () => loadKey(select.value));
+    // Desktop rail collapse/expand
+    railToggle?.addEventListener("click", () => {
+      if (!workbench) return;
+      const collapsed = workbench.classList.toggle("is-rail-collapsed");
+      railToggle.setAttribute("aria-pressed", collapsed ? "false" : "true");
+    });
 
+    // Custom Calma popover trigger & keyboard handling
+    pickerTrigger?.addEventListener("click", () => {
+      if (!popover) return;
+      setPopoverOpen(popover.hidden);
+    });
+
+    popover?.addEventListener("keydown", (e) => {
+      const options = Array.from(popover.querySelectorAll<HTMLButtonElement>("[data-pg-preset]"));
+      const currentIdx = options.indexOf(document.activeElement as HTMLButtonElement);
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setPopoverOpen(false);
+        pickerTrigger?.focus();
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        options[(currentIdx + 1) % options.length]?.focus();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        options[(currentIdx - 1 + options.length) % options.length]?.focus();
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!popover || popover.hidden) return;
+      const target = e.target as Node | null;
+      if (target && (popover.contains(target) || pickerTrigger?.contains(target))) return;
+      setPopoverOpen(false);
+    });
+
+    // View tabs (Preview / HTML)
+    for (const btn of viewButtons) {
+      btn.addEventListener("click", () => {
+        const view = btn.getAttribute("data-pg-view");
+        if (view === "preview" || view === "html") setView(view);
+      });
+    }
+
+    // Editor live compile, gutter scroll sync, and Tab / Shift+Tab indentation
     let timer: ReturnType<typeof setTimeout> | undefined;
     editor?.addEventListener("input", () => {
+      updateGutter();
       if (timer) clearTimeout(timer);
       timer = setTimeout(compile, 90);
+    });
+
+    editor?.addEventListener("scroll", () => {
+      if (gutter) gutter.scrollTop = editor.scrollTop;
     });
 
     editor?.addEventListener("keydown", (e) => {
@@ -197,14 +753,27 @@ const playgroundItems = [
         e.preventDefault();
         const start = editor.selectionStart;
         const end = editor.selectionEnd;
-        editor.value = `${editor.value.slice(0, start)}  ${editor.value.slice(end)}`;
-        editor.selectionStart = editor.selectionEnd = start + 2;
-        compile();
+        if (e.shiftKey) {
+          const lineStart = editor.value.lastIndexOf("\n", start - 1) + 1;
+          const linePrefix = editor.value.slice(lineStart, lineStart + 2);
+          const removeCount = linePrefix === "  " ? 2 : linePrefix.startsWith(" ") ? 1 : 0;
+          if (removeCount > 0) {
+            editor.value =
+              editor.value.slice(0, lineStart) + editor.value.slice(lineStart + removeCount);
+            editor.selectionStart = Math.max(lineStart, start - removeCount);
+            editor.selectionEnd = Math.max(lineStart, end - removeCount);
+            compile();
+          }
+        } else {
+          editor.value = `${editor.value.slice(0, start)}  ${editor.value.slice(end)}`;
+          editor.selectionStart = editor.selectionEnd = start + 2;
+          compile();
+        }
       }
     });
 
     resetBtn?.addEventListener("click", () => {
-      const item = byKey.get(currentKey());
+      const item = byKey.get(activeKey);
       if (!item || !editor) return;
       drafts.delete(item.key);
       editor.value = item.yaml;
@@ -214,11 +783,14 @@ const playgroundItems = [
     copyBtn?.addEventListener("click", () => {
       if (!editor || !navigator.clipboard?.writeText) return;
       navigator.clipboard.writeText(editor.value).then(() => {
-        const prev = copyBtn.textContent;
-        copyBtn.textContent = "Copied";
-        setTimeout(() => {
-          copyBtn.textContent = prev || "Copy YAML";
-        }, 1400);
+        flashButtonLabel(copyBtn, "Copied");
+      });
+    });
+
+    copyHtmlBtn?.addEventListener("click", () => {
+      if (!lastStandaloneHtml || !navigator.clipboard?.writeText) return;
+      navigator.clipboard.writeText(lastStandaloneHtml).then(() => {
+        flashButtonLabel(copyHtmlBtn, "Copied");
       });
     });
 
@@ -226,19 +798,43 @@ const playgroundItems = [
       if (!editor) return;
       try {
         const spec = parseAndValidateSpec(editor.value);
-        const theme =
-          document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
-        const { html } = renderArtifactHtml(spec, { standalone: true, theme });
+        const { html } = renderArtifactHtml(spec, { standalone: true, theme: getActiveTheme() });
         const blob = new Blob([html], { type: "text/html;charset=utf-8" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `tk2-${currentKey()}.html`;
+        a.download = `tk2-${activeKey}.html`;
         a.click();
         URL.revokeObjectURL(url);
       } catch {
         compile();
       }
     });
+
+    // Expand dialog
+    expandBtn?.addEventListener("click", () => {
+      if (!dialog || !dialogStage || !previewEl) return;
+      const item = byKey.get(activeKey);
+      if (dialogTitle && item) dialogTitle.textContent = item.title;
+      if (dialogKind && item) {
+        dialogKind.textContent = item.group === "composite" ? item.badge : `kind: ${item.badge}`;
+      }
+      dialogStage.innerHTML = previewEl.innerHTML;
+      dialog.showModal();
+    });
+
+    dialogClose?.addEventListener("click", () => dialog?.close());
+    dialog?.addEventListener("click", (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+
+    // Keep standalone HTML output synced with Light/Dark navbar toggle
+    window.addEventListener("tk2:themechange", () => {
+      compile();
+    });
+
+    // Initial key from ?block=
+    const initialParam = new URLSearchParams(window.location.search).get("block");
+    loadKey(initialParam && byKey.has(initialParam) ? initialParam : items[0]?.key || "diagram");
   </script>
 </BaseLayout>

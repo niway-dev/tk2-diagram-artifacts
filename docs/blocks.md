@@ -1,6 +1,6 @@
 # Blocks Reference & Visual Decision Matrix
 
-Every `tk2` artifact is a YAML or JSON document with top-level framing and an ordered list of Calma blocks.
+Every `tk2` artifact is a YAML or JSON document with top-level framing and an ordered list of visual blocks.
 
 ## Top-level spec fields
 
@@ -24,7 +24,7 @@ Every `tk2` artifact is a YAML or JSON document with top-level framing and an or
 | --- | --- | --- |
 | Simple lookup, single metric, yes/no, short snippet | *Plain Markdown* | Faster and cleaner than an artifact. |
 | 2–4 executive headline figures | `kpis` | Monospace tabular numbers with optional tone and badge. |
-| Flows, UML sequences, state machines, ER, timeline, gantt, mindmap | `diagram` | Synchronous Pele SVG with adaptive Calma light/dark colors. |
+| Flows, UML sequences, state machines, ER, timeline, gantt, mindmap | `diagram` | Synchronous Pele SVG with adaptive Light/Dark colors. |
 | Inventory of services/modules + untouched items | `grid` | 2–4 column cards plus a dedicated `unchanged` pills strip. |
 | Stacked architecture tiers | `layers` | Horizontal bands with left-border tones and component chips. |
 | 2–3 competing options with pros/cons | `compare` | Side-by-side cards with `+` / `-` markers and `recommended` ring. |
@@ -34,11 +34,12 @@ Every `tk2` artifact is a YAML or JSON document with top-level framing and an or
 | Ready-to-copy command, config, or message draft | `copybox` | Built-in localized Copy button; `prose: true` for text drafts. |
 | Pending decision / CTA with deliverables | `decision` | Highlights the question, options, and concrete deliverables. |
 | Ordered rollout or runbook | `steps` | Numbered `01..N` cards (auto horizontal for <=4, vertical for >4). |
-| Rough screen / layout structure | `wireframe` | 2–3 column zone grid with `span` and dashed `undecided` areas. |
+| Screen or layout mockup | `wireframe` | Window frame, action stubs, sidebar layout, `span`/`rowSpan`, and dashed `undecided` areas. |
+| Point out UI edits on a screenshot | `annotate` | Red-marker boxes, rings, arrows, and pins in `%` coordinates + numbered legend; CLI auto-inlines local files. |
 
 ---
 
-## All 12 blocks
+## All 13 blocks
 
 ### 1. `kpis`
 
@@ -221,14 +222,43 @@ Fields: `title?`, `layout?: "horizontal" | "vertical"` (defaults to `horizontal`
 
 ### 12. `wireframe`
 
-Fields: `title?`, `columns?: 2 | 3`, `zones: [{ label, note?, span?: 1 | 2 | 3, undecided?: boolean, items?: string[] }]`.
+Fields: `title?`, `frame?: string | boolean`, `actions?: string[]`, `columns?: 2 | 3 | 4`, `layout?: "equal" | "sidebar" | "sidebar-wide"`, `zones: [{ label, note?, span?, rowSpan?, height?: "sm" | "md" | "lg", tone?, badge?, undecided?, items? }]`.
 
 ```yaml
 - kind: wireframe
-  title: "Playground layout"
+  frame: "playground"
+  actions: ["Share", "Block guide", "Download"]
+  layout: sidebar
   columns: 3
   zones:
-    - { label: "YAML editor", span: 1, items: ["Preset selector", "Validation hints"] }
-    - { label: "Live Calma preview", span: 2, note: "Client-side @tk2/core render" }
-    - { label: "Shareable URL state", span: 3, undecided: true }
+    - { label: "Examples rail", rowSpan: 2, items: ["Structure", "Data", "Guidance"] }
+    - { label: "Context & status bar", span: 2, note: "Active block + compile telemetry" }
+    - { label: "YAML editor", height: lg, tone: accent, note: "Live syntax & validation" }
+    - { label: "Live preview", height: lg, badge: "Preview", note: "Client-side @tk2/core render" }
+```
+
+### 13. `annotate`
+
+Fields: `title?`, `caption?`, `src` (local file path auto-inlined as base64 data URI by `tk2 render`, `https://` URL, or `data:image/...` URI), `alt?`, `unit?: "percent" | "px"` (defaults to `percent`; when `px`, CLI auto-reads `imageWidth`/`imageHeight` from local PNG/JPEG/WebP/GIF/SVG headers), `imageWidth?`, `imageHeight?`, `grid?: boolean` (overlays a 10×10 `0–100%` calibration ruler), `marks?: [{ type: "box" | "ring" | "arrow" | "pin", x?, y?, w?, h?, from?: [x, y], to?: [x, y], tag?, label?, note?, tone?: "danger" | "accent" | "good" | "warn", dashed? }]`.
+
+Tip: run `tk2 grid ./screenshot.png` first to read exact `0–100%` coordinates off a pasted screenshot, or pass raw DOM `getBoundingClientRect()` pixels with `unit: px`. Marks default to `tone: danger` (red marker).
+
+```yaml
+- kind: annotate
+  title: "Where the new Share button goes"
+  src: ./playground-screenshot.png
+  marks:
+    - type: box
+      x: 63
+      y: 12
+      w: 11
+      h: 7
+      dashed: true
+      tag: "+ Share"
+      label: "New Share button"
+      note: "Placed right before Block guide without crowding the workbench."
+    - type: arrow
+      from: [50, 84]
+      to: [44, 93]
+      label: "Trim footer copy"
 ```

@@ -5,12 +5,14 @@ interface Props {
   title: string;
   description?: string;
   activeNav?: "home" | "playground" | "docs" | "blog";
+  wide?: boolean;
 }
 
 const {
   title,
-  description = "Give your AI a visual language. Local-first diagram and visual artifact compiler powered by Pele and Calma.",
+  description = "Give your AI a visual language. Ultra-fast, local-first visual artifact compiler built on Pele, Bun, and TypeScript 7.",
   activeNav,
+  wide = false,
 } = Astro.props;
 ---
 
@@ -34,7 +36,7 @@ const {
       })();
     </script>
   </head>
-  <body>
+  <body class:list={[{ "is-wide": wide }]}>
     <header class="site-header">
       <nav class="site-nav" aria-label="Main navigation">
         <a href="/" class="site-logo" aria-label="tk2 Home">
@@ -141,7 +143,7 @@ const {
           </svg>
           <span>tk2</span>
         </a>
-        <span>Pele + Calma · Local-first · MIT</span>
+        <span>Pele + Bun + TS 7 · Local-first · MIT</span>
         <div class="flex-wrap" style="gap:18px">
           <a href="/playground">Playground</a>
           <a href="/docs">Docs</a>

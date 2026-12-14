@@ -1,5 +1,6 @@
 ---
 import { getCollection, render } from "astro:content";
+import Tk2Fragment from "../../components/Tk2Fragment.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
 export async function getStaticPaths() {
@@ -21,46 +22,110 @@ function formatDate(date: Date): string {
     timeZone: "UTC",
   });
 }
+
+function estimateReadingMinutes(body: string | undefined): number {
+  if (!body) return 1;
+  const words = body.trim().split(/\s+/).length;
+  return Math.max(1, Math.round(words / 220));
+}
+
+const readMins = estimateReadingMinutes(post.body);
+
+const introShowcaseYaml = `eyebrow: "tk2 · live compiled sample"
+lang: en
+title: "Move auth checks to the edge worker?"
+blocks:
+  - kind: diagram
+    highlight: [Edge]
+    source: |
+      flowchart LR
+        Client[Client] --> Edge[Edge Auth] --> API[Core API]`;
 ---
 
-<BaseLayout title={`${post.data.title} — tk2 Blog`} description={post.data.description}>
-  <article class="section">
-    <div class="container article-container">
-      <a href="/blog" class="back-link">← Back to Blog</a>
+<BaseLayout
+  title={`${post.data.title} — tk2 Blog`}
+  description={post.data.description}
+  activeNav="blog"
+>
+  <article class="blog-section">
+    <div class="blog-article">
+      <a href="/blog" class="blog-back">
+        <svg
+          aria-hidden="true"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M19 12H5m6-6-6 6 6 6" />
+        </svg>
+        Back to Blog
+      </a>
 
-      <header class="article-header">
-        <div class="article-meta">
+      <header class="blog-article-header">
+        <div class="blog-meta">
           <time datetime={post.data.pubDate.toISOString()}>
             {formatDate(post.data.pubDate)}
           </time>
-          <span>·</span>
+          <span class="blog-meta-sep" aria-hidden="true">·</span>
           <span>{post.data.author}</span>
+          <span class="blog-meta-sep" aria-hidden="true">·</span>
+          <span>{readMins} min read</span>
         </div>
 
-        <h1>{post.data.title}</h1>
-        <p class="article-lead">{post.data.description}</p>
+        <h1 class="blog-article-title">{post.data.title}</h1>
+        <p class="blog-article-lead">{post.data.description}</p>
 
         {
           post.data.tags.length > 0 && (
-            <div class="article-tags">
+            <div class="blog-tags">
               {post.data.tags.map((tag) => (
-                <span class="badge">{tag}</span>
+                <span class="blog-tag">{tag}</span>
               ))}
             </div>
           )
         }
       </header>
 
-      <div class="prose article-body">
+      {
+        post.id === "introducing-tk2" && (
+          <figure class="blog-showcase">
+            <div class="blog-showcase-stage">
+              <Tk2Fragment
+                yaml={introShowcaseYaml}
+                scopePrefix="blog-intro-"
+                includeHeader={true}
+              />
+            </div>
+            <figcaption class="blog-showcase-caption">
+              <span>
+                Real output compiled by <code class="tk-code">@tk2/core</code> +{" "}
+                <code class="tk-code">pele</code> from the 8-line YAML spec below.
+              </span>
+              <a href="/playground?block=diagram" class="text-link">
+                Edit in Playground →
+              </a>
+            </figcaption>
+          </figure>
+        )
+      }
+
+      <div class="blog-prose">
         <Content />
       </div>
 
-      <footer class="article-cta card">
-        <div>
-          <strong>Try tk2 directly in your browser</strong>
-          <p>Edit a 20-line YAML spec and inspect the live Pele + Calma output with zero setup.</p>
+      <footer class="blog-cta">
+        <div class="blog-cta-copy">
+          <strong class="blog-cta-title">Try tk2 directly in your browser</strong>
+          <p class="blog-cta-desc">
+            Edit a 20-line YAML spec and inspect the live Pele + tk2 output with zero setup.
+          </p>
         </div>
-        <div class="cta-actions">
+        <div class="blog-cta-actions">
           <a href="/playground" class="btn btn-primary">Open Playground</a>
           <a href="/docs" class="btn">Read Docs</a>
         </div>
@@ -68,86 +133,3 @@ function formatDate(date: Date): string {
     </div>
   </article>
 </BaseLayout>
-
-<style>
-  .article-container {
-    max-width: 760px;
-  }
-
-  .back-link {
-    display: inline-block;
-    margin-bottom: 18px;
-    font-size: 13.5px;
-    font-weight: 500;
-    color: var(--muted);
-  }
-
-  .back-link:hover {
-    color: var(--fg);
-  }
-
-  .article-header {
-    padding-bottom: 24px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .article-meta {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--muted);
-  }
-
-  .article-header h1 {
-    margin: 10px 0 12px;
-    font-size: clamp(26px, 3.8vw, 36px);
-    font-weight: 700;
-    letter-spacing: -0.025em;
-    line-height: 1.18;
-  }
-
-  .article-lead {
-    margin: 0;
-    font-size: 16px;
-    color: var(--muted);
-  }
-
-  .article-tags {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-    margin-top: 14px;
-  }
-
-  .article-body {
-    padding-top: 26px;
-    font-size: 15.5px;
-    line-height: 1.7;
-  }
-
-  .article-cta {
-    margin-top: 38px;
-    padding: 20px 22px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-  }
-
-  .article-cta p {
-    margin: 4px 0 0;
-    font-size: 13.5px;
-    color: var(--muted);
-  }
-
-  .cta-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-</style>

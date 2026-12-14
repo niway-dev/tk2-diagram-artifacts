@@ -102,17 +102,18 @@ export function parseFlags(argv: string[], spec: Record<string, FlagSpec>): Pars
 }
 
 export const HELP_TEXT: Record<string, string> = {
-  root: `tk2 — agent-first CLI for compiling YAML specs into Calma visual artifacts
+  root: `tk2 — agent-first CLI for compiling YAML specs into fast visual artifacts
 
 Usage:
   tk2 <command> [options]
 
 Commands:
   render <input|->    Compile a YAML/JSON spec or .mmd diagram to HTML or SVG
+  grid <image>        Overlay a 0–100% coordinate ruler on an image and report W×H px
   validate <input|->  Validate a spec and return structured JSON diagnostics
   schema [blockKind]  Output the versioned tk2.schema/1 spec reference
-  skills install      Install the tk2 agent skill globally or into a project
-  init                Idempotently insert a tk2 trigger block into AGENTS.md
+  skills install      Install the /tk2 agent skill globally (or into a project)
+  init                (Optional) Insert a tk2 pointer block into a repo AGENTS.md
   doctor              Verify runtime, Pele SVG renderer, skill, and PATH
 
 Global options:
@@ -134,6 +135,18 @@ Options:
   --standalone              Include standalone page header and Light/Dark theme toggle
   -h, --help                Show this help message`,
 
+  grid: `Usage:
+  tk2 grid <image-path> [options]
+
+Overlay a labeled 10x10 (0–100%) coordinate ruler on a screenshot and return its
+pixel dimensions in tk2.grid-result/1 JSON for exact annotate placement.
+
+Options:
+  -o, --output <path|->         Output HTML file path, or '-' to stream to stdout
+  -t, --theme <auto|light|dark> Theme override (default: auto)
+  --standalone                  Include standalone page header and Light/Dark toggle
+  -h, --help                    Show this help message`,
+
   validate: `Usage:
   tk2 validate <input.yaml|->
 
@@ -150,7 +163,7 @@ Options:
   tk2 skills install [--global | --project <dir>] [--copy | --symlink]
 
 Options:
-  --global                  Install into ~/.agents/skills/tk2 (default when --project omitted)
+  --global                  Install globally into ~/.agents/skills/tk2 and ~/.claude/skills/tk2 (default)
   --project <dir>           Install into <dir>/.claude/skills/tk2
   --copy                    Copy skill files (default)
   --symlink                 Symlink directly to the repository skills/tk2 directory

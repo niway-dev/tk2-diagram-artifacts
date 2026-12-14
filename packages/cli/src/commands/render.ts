@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, extname, join, resolve } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, resolve } from "node:path";
 import {
   parseAndValidateSpec,
   renderArtifactHtml,
@@ -12,6 +12,7 @@ import {
 } from "@tk2/core";
 import { HELP_TEXT, parseFlags } from "../args.ts";
 import { CliError, SCHEMA_RENDER_RESULT, THEMES, type RenderResult } from "../formats.ts";
+import { MIME_BY_EXT, readImageDimensions } from "../image-size.ts";
 import { readInputText } from "../io.ts";
 
 function slugify(input: string): string {
@@ -29,6 +30,84 @@ function isMermaidPath(inputPath: string): boolean {
   if (inputPath === "-") return false;
   const ext = extname(inputPath).toLowerCase();
   return ext === ".mmd" || ext === ".mermaid";
+}
+
+function isRemoteOrDataUri(src: string): boolean {
+  return /^(?:https?:|data:)/i.test(src.trim());
+}
+
+function inlineAnnotateImages(spec: ArtifactSpec, inputPath: string): ArtifactSpec {
+  const baseDir = inputPath === "-" ? process.cwd() : dirname(resolve(inputPath));
+  let mutated = false;
+  const blocks = spec.blocks.map((block, idx) => {
+    if (block.kind !== "annotate") {
+      return block;
+    }
+    if (isRemoteOrDataUri(block.src)) {
+      if (block.unit === "px" && (!block.imageWidth || !block.imageHeight)) {
+        throw new CliError(
+          "SPEC_VALIDATION_ERROR",
+          `blocks[${idx}] uses unit: px with a remote/data URI without imageWidth and imageHeight`,
+          2,
+          [
+            {
+              path: `blocks[${idx}].unit`,
+              message: "unit: px requires imageWidth and imageHeight when src is not a local file",
+              hint: "pass imageWidth & imageHeight, pass a local image path, or use unit: percent",
+            },
+          ],
+        );
+      }
+      return block;
+    }
+    const rawPath = block.src.trim();
+    const resolved = isAbsolute(rawPath) ? rawPath : resolve(baseDir, rawPath);
+    const ext = extname(resolved).toLowerCase();
+    const mime = MIME_BY_EXT[ext] ?? "image/png";
+    let bytes: Buffer;
+    try {
+      bytes = readFileSync(resolved);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new CliError(
+        "IO_READ_ERROR",
+        `Failed to read annotate image "${rawPath}" (resolved to "${resolved}"): ${msg}`,
+        1,
+        [
+          {
+            path: `blocks[${idx}].src`,
+            message: `image file not readable: ${resolved}`,
+            hint: "pass an existing local image path, https:// URL, or data:image/... URI",
+          },
+        ],
+      );
+    }
+    const dims = readImageDimensions(bytes, ext);
+    const imageWidth = block.imageWidth ?? dims?.width;
+    const imageHeight = block.imageHeight ?? dims?.height;
+    if (block.unit === "px" && (!imageWidth || !imageHeight)) {
+      throw new CliError(
+        "SPEC_VALIDATION_ERROR",
+        `Could not detect image dimensions for "${rawPath}" while unit: px is set`,
+        2,
+        [
+          {
+            path: `blocks[${idx}].unit`,
+            message: "imageWidth and imageHeight could not be read from file header",
+            hint: "set imageWidth and imageHeight explicitly or use unit: percent",
+          },
+        ],
+      );
+    }
+    mutated = true;
+    return {
+      ...block,
+      src: `data:${mime};base64,${bytes.toString("base64")}`,
+      ...(imageWidth ? { imageWidth } : {}),
+      ...(imageHeight ? { imageHeight } : {}),
+    };
+  });
+  return mutated ? { ...spec, blocks } : spec;
 }
 
 export async function runRender(argv: string[]): Promise<RenderResult | null | string> {
@@ -145,7 +224,8 @@ export async function runRender(argv: string[]): Promise<RenderResult | null | s
       effectiveLang = res.lang;
     }
   } else {
-    const spec = parseAndValidateSpec(raw);
+    const parsedSpec = parseAndValidateSpec(raw);
+    const spec = format === "html" ? inlineAnnotateImages(parsedSpec, inputPath) : parsedSpec;
     titleForSlug = spec.title;
     effectiveTheme = themeOverride ?? spec.theme ?? "auto";
     effectiveLang = langFlag ?? spec.lang ?? "en";

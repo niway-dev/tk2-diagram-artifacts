@@ -2,6 +2,8 @@ import type { UiStrings } from "./i18n.ts";
 import { renderSafeInlineMarkdown, resolveTable } from "./markdown-table.ts";
 import { renderPeleDiagram } from "./pele.ts";
 import type {
+  AnnotateBlock,
+  AnnotateTone,
   Block,
   CalloutBlock,
   CompareBlock,
@@ -400,17 +402,30 @@ ${sectionHead(block.title)}
 
 function renderWireframe(block: WireframeBlock, ui: UiStrings): string {
   const cols = block.columns ?? 2;
+  const layoutClass = block.layout && block.layout !== "equal" ? ` layout-${block.layout}` : "";
   const zones = block.zones
     .map((z) => {
-      const spanClass = z.span && z.span > 1 ? ` span-${z.span}` : "";
-      const undClass = z.undecided ? " is-undecided" : "";
+      const classes = [
+        "tk-wf-zone",
+        z.span && z.span > 1 ? `span-${z.span}` : "",
+        z.rowSpan && z.rowSpan > 1 ? `row-${z.rowSpan}` : "",
+        z.height ? `h-${z.height}` : "",
+        z.undecided ? "is-undecided" : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+      const tone = z.tone && z.tone !== "neutral" ? z.tone : undefined;
+      const toneAttr = tone ? ` data-tone="${tone}"` : "";
       const items = z.items?.length
         ? `<div class="tk-pills">${z.items.map((it) => `<span class="tk-pill">${esc(it)}</span>`).join("")}</div>`
         : "";
-      return `<div class="tk-wf-zone${spanClass}${undClass}">
+      const badge = z.undecided
+        ? badgeHtml(z.badge ?? ui.notDecided, "muted")
+        : badgeHtml(z.badge, tone ?? "accent");
+      return `<div class="${classes}"${toneAttr}>
   <div class="tk-wf-label">
     <span>${esc(z.label)}</span>
-    ${z.undecided ? badgeHtml(ui.notDecided, "muted") : ""}
+    ${badge}
   </div>
   ${z.note ? `<div class="tk-wf-note">${esc(z.note)}</div>` : ""}
   ${items}
@@ -418,9 +433,162 @@ function renderWireframe(block: WireframeBlock, ui: UiStrings): string {
     })
     .join("\n");
 
+  const gridHtml = `<div class="tk-wireframe cols-${cols}${layoutClass}">${zones}</div>`;
+  const hasFrame = Boolean(block.frame) || Boolean(block.actions?.length);
+
+  if (!hasFrame) {
+    return `<section class="tk-block">
+${sectionHead(block.title)}
+${gridHtml}
+</section>`;
+  }
+
+  const frameTitle = typeof block.frame === "string" ? block.frame : "";
+  const actionsHtml = block.actions?.length
+    ? `<div class="tk-wf-chrome-actions">${block.actions
+        .map((a) => `<span class="tk-wf-action">${esc(a)}</span>`)
+        .join("")}</div>`
+    : "";
+
   return `<section class="tk-block">
 ${sectionHead(block.title)}
-<div class="tk-wireframe cols-${cols}">${zones}</div>
+<div class="tk-wf-shell">
+  <div class="tk-wf-chrome">
+    <div class="tk-wf-chrome-left">
+      <span class="tk-wf-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      ${frameTitle ? `<span class="tk-wf-chrome-title">${esc(frameTitle)}</span>` : ""}
+    </div>
+    ${actionsHtml}
+  </div>
+  ${gridHtml}
+</div>
+</section>`;
+}
+
+function clampPct(n: number): number {
+  if (!Number.isFinite(n)) return 0;
+  return Math.min(100, Math.max(0, n));
+}
+
+function safeImageSrc(src: string): string {
+  const trimmed = src.trim();
+  if (/^(?:javascript|vbscript):/i.test(trimmed)) return "";
+  return trimmed;
+}
+
+function toPct(value: number, usePx: boolean, dim: number | undefined): number {
+  if (!Number.isFinite(value)) return 0;
+  const pct = usePx && dim && dim > 0 ? (value / dim) * 100 : value;
+  return Number(clampPct(pct).toFixed(2));
+}
+
+function renderAnnotateGrid(): string {
+  const lines: string[] = [];
+  const ticks: string[] = [];
+
+  for (let p = 5; p < 100; p += 5) {
+    const cls = p % 10 === 0 ? "tk-ann-grid-line" : "tk-ann-grid-sub";
+    lines.push(
+      `<line x1="${p}" y1="0" x2="${p}" y2="100" class="${cls}" vector-effect="non-scaling-stroke" />`,
+      `<line x1="0" y1="${p}" x2="100" y2="${p}" class="${cls}" vector-effect="non-scaling-stroke" />`,
+    );
+  }
+
+  for (let p = 10; p <= 90; p += 10) {
+    ticks.push(
+      `<span class="tk-ann-tick tk-ann-tick-x" style="left:${p}%">${p}</span>`,
+      `<span class="tk-ann-tick tk-ann-tick-y" style="top:${p}%">${p}</span>`,
+    );
+  }
+
+  return `<svg class="tk-ann-grid-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines.join("")}</svg><div class="tk-ann-grid-ticks" aria-hidden="true">${ticks.join("")}</div>`;
+}
+
+function renderAnnotate(block: AnnotateBlock): string {
+  const safeSrc = safeImageSrc(block.src);
+  const marks = block.marks ?? [];
+  const usePx = block.unit === "px" && Boolean(block.imageWidth && block.imageHeight);
+  const arrowLines: string[] = [];
+  const overlayParts: string[] = [];
+  const legendItems: string[] = [];
+
+  marks.forEach((mark, idx) => {
+    const num = idx + 1;
+    const tone: AnnotateTone = mark.tone ?? "danger";
+    const dashedClass = mark.dashed ? " is-dashed" : "";
+    const tagHtml = mark.tag ? `<span class="tk-ann-tag">${esc(mark.tag)}</span>` : "";
+
+    if (mark.type === "arrow" && mark.from && mark.to) {
+      const x1 = toPct(mark.from[0], usePx, block.imageWidth);
+      const y1 = toPct(mark.from[1], usePx, block.imageHeight);
+      const x2 = toPct(mark.to[0], usePx, block.imageWidth);
+      const y2 = toPct(mark.to[1], usePx, block.imageHeight);
+      arrowLines.push(
+        `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="tk-ann-line${dashedClass}" data-tone="${tone}" vector-effect="non-scaling-stroke" />`,
+      );
+      overlayParts.push(
+        `<div class="tk-ann-tip" data-tone="${tone}" style="left:${x2}%;top:${y2}%"></div>`,
+        `<div class="tk-ann-pin" data-tone="${tone}" style="left:${x1}%;top:${y1}%"><span class="tk-ann-badge">${num}</span>${tagHtml}</div>`,
+      );
+    } else if (mark.type === "pin") {
+      const x = toPct(mark.x ?? 0, usePx, block.imageWidth);
+      const y = toPct(mark.y ?? 0, usePx, block.imageHeight);
+      overlayParts.push(
+        `<div class="tk-ann-pin" data-tone="${tone}" style="left:${x}%;top:${y}%"><span class="tk-ann-badge">${num}</span>${tagHtml}</div>`,
+      );
+    } else {
+      const x = toPct(mark.x ?? 0, usePx, block.imageWidth);
+      const y = toPct(mark.y ?? 0, usePx, block.imageHeight);
+      const w = toPct(mark.w ?? 10, usePx, block.imageWidth);
+      const h = toPct(mark.h ?? 8, usePx, block.imageHeight);
+      const shapeClass = mark.type === "ring" ? "tk-ann-ring" : "tk-ann-box";
+      overlayParts.push(
+        `<div class="${shapeClass}${dashedClass}" data-tone="${tone}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><span class="tk-ann-badge">${num}</span>${tagHtml}</div>`,
+      );
+    }
+
+    if (mark.label || mark.note || mark.tag) {
+      const heading = mark.label ?? mark.tag ?? `Marker ${num}`;
+      legendItems.push(`<div class="tk-ann-item" data-tone="${tone}">
+  <span class="tk-ann-num">${num}</span>
+  <div class="tk-ann-copy">
+    <strong class="tk-ann-label">${renderSafeInlineMarkdown(heading, esc)}</strong>
+    ${mark.note ? `<span class="tk-ann-note">${renderSafeInlineMarkdown(mark.note, esc)}</span>` : ""}
+  </div>
+</div>`);
+    }
+  });
+
+  const gridHtml = block.grid ? renderAnnotateGrid() : "";
+  const arrowsSvg = arrowLines.length
+    ? `<svg class="tk-ann-arrows" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${arrowLines.join("")}</svg>`
+    : "";
+
+  const legendHtml = legendItems.length
+    ? `<div class="tk-ann-legend">${legendItems.join("\n")}</div>`
+    : "";
+
+  const hintParts: string[] = [];
+  if (block.imageWidth && block.imageHeight) {
+    hintParts.push(`${block.imageWidth}×${block.imageHeight} px`);
+  }
+  if (block.grid) {
+    hintParts.push("grid 0–100%");
+  }
+  if (marks.length > 0) {
+    hintParts.push(`${marks.length} ${marks.length === 1 ? "marker" : "markers"}`);
+  }
+
+  return `<section class="tk-block tk-card tk-annotate">
+${sectionHead(block.title, hintParts.join(" · "))}
+<div class="tk-ann-stage">
+  <img class="tk-ann-img" src="${esc(safeSrc)}" alt="${esc(block.alt ?? block.title ?? "Annotated screenshot")}" />
+  ${gridHtml}
+  ${arrowsSvg}
+  <div class="tk-ann-overlay" aria-hidden="true">${overlayParts.join("")}</div>
+</div>
+${legendHtml}
+${block.caption ? `<p class="tk-diagram-caption">${esc(block.caption)}</p>` : ""}
 </section>`;
 }
 
@@ -481,6 +649,9 @@ export function renderBlocks(
         break;
       case "wireframe":
         parts.push(renderWireframe(block, ui));
+        break;
+      case "annotate":
+        parts.push(renderAnnotate(block));
         break;
     }
   }

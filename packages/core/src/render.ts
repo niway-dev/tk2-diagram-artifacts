@@ -119,7 +119,7 @@ export function renderArtifactHtml(
   const script = buildInteractiveScript(hasCopybox, standalone, ui);
 
   const topbar = standalone
-    ? `<div class="tk-topbar"><span class="tk-eyebrow">tk2 · calma</span><button type="button" id="tk-theme-toggle" class="tk-theme-btn">${esc(ui.switchTheme)}</button></div>`
+    ? `<div class="tk-topbar"><span class="tk-eyebrow">tk2</span><button type="button" id="tk-theme-toggle" class="tk-theme-btn">${esc(ui.switchTheme)}</button></div>`
     : "";
 
   const header = `<header class="tk-header">

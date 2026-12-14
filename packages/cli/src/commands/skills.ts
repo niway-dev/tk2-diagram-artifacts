@@ -16,12 +16,12 @@ import { CliError, SCHEMA_SKILLS_INSTALL_RESULT, type SkillsInstallResult } from
 
 const BUNDLED_SKILL_MD = `---
 name: tk2
-description: Compile short YAML specs into crisp visual artifacts and diagrams using the local tk2 CLI (Pele + Calma). Use whenever synthesizing multiple sources, comparing benchmarks/options, explaining architectures or flows, or presenting a decision brief with a CTA.
+description: Compile short YAML specs into crisp visual artifacts, UI wireframes, annotated screenshots, and Pele diagrams using the local tk2 CLI. Use whenever synthesizing multiple sources, comparing benchmarks/options, explaining architectures or flows, proposing UI edits on a screenshot, or presenting a decision brief with a CTA.
 ---
 
 # tk2 — Visual Artifacts for Any Agent
 
-Use \`tk2\` to compile short YAML specs (~20 lines) into Calma HTML artifacts or standalone Pele SVGs.
+Use \`tk2\` to compile short YAML specs (~20 lines) into self-contained Light/Dark HTML artifacts or standalone Pele SVGs.
 
 ## Workflow
 1. Pipe YAML into \`tk2 render -\` (returns \`tk2.render-result/1\` JSON with \`path\`).
@@ -118,7 +118,10 @@ export function runSkills(argv: string[]): SkillsInstallResult | string {
 
   const targets: string[] = [];
   if (installGlobal) {
-    targets.push(join(homedir(), ".agents", "skills", "tk2"));
+    targets.push(
+      join(homedir(), ".agents", "skills", "tk2"),
+      join(homedir(), ".claude", "skills", "tk2"),
+    );
   }
   if (projectDir !== undefined) {
     targets.push(join(resolve(projectDir), ".claude", "skills", "tk2"));

@@ -24,6 +24,11 @@ export type {
   DecisionBlock,
   StepsBlock,
   WireframeBlock,
+  WireframeZone,
+  AnnotateBlock,
+  AnnotateMark,
+  AnnotateTone,
+  AnnotateUnit,
 } from "./schema.ts";
 export { renderArtifactHtml, renderArtifactSvg, renderArtifactFragment } from "./render.ts";
 export type {
