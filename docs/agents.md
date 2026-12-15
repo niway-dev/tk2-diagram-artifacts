@@ -64,7 +64,7 @@ Re-running `tk2 init` replaces only the content between `<!-- tk2:begin -->` and
 | **Threadbear / HTML artifact hosts** | `tk2 render -` | Pass the generated static HTML `path` directly to the host's HTML artifact renderer. |
 | **GitHub PRs, issues, Markdown docs** | `tk2 render - --format svg -o docs/arch.svg` | Commit or attach the standalone themed SVG (also accepts raw `.mmd` files). |
 | **Standalone browser / sharing** | `tk2 render - --standalone -o /tmp/brief.html` | Open or share the self-contained HTML file with built-in Light/Dark toggle. |
-| **Terminal-only agent** | `tk2 render - --standalone -o /tmp/brief.html` | Report the output path and summarize key takeaways in 2–3 bullets. |
+| **Plain terminal (no T3 Code, no artifact host)** | `tk2 render - --open` | Render with `--open` (implies `--standalone`), then give the `file://` `url` from the JSON in the reply and summarize key takeaways in 2–3 bullets. If `opened` is `false` (SSH, headless), report `path` instead: the link only helps a reader on the same machine. |
 
 ## 6. On-demand schema discovery
 
