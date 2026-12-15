@@ -6,6 +6,7 @@ import { renderArtifactHtml, type ArtifactSpec, type ThemeMode } from "@tk2/core
 import { HELP_TEXT, parseFlags } from "../args.ts";
 import { CliError, SCHEMA_GRID_RESULT, THEMES, type GridResult } from "../formats.ts";
 import { MIME_BY_EXT, readImageDimensions } from "../image-size.ts";
+import { fileUrl, openFile } from "../open.ts";
 
 function slugify(input: string): string {
   const cleaned = input
@@ -18,11 +19,12 @@ function slugify(input: string): string {
   return cleaned || "grid";
 }
 
-export function runGrid(argv: string[]): GridResult | null | string {
+export async function runGrid(argv: string[]): Promise<GridResult | null | string> {
   const parsed = parseFlags(argv, {
     output: { type: "string", short: "o" },
     theme: { type: "string", short: "t" },
     standalone: { type: "boolean" },
+    open: { type: "boolean" },
     help: { type: "boolean", short: "h" },
   });
 
@@ -50,7 +52,19 @@ export function runGrid(argv: string[]): GridResult | null | string {
   const imagePath = resolve(parsed.positionals[0]!);
   const outputFlag = typeof parsed.flags.output === "string" ? parsed.flags.output : undefined;
   const themeFlag = typeof parsed.flags.theme === "string" ? parsed.flags.theme : undefined;
-  const standalone = parsed.flags.standalone === true;
+  const open = parsed.flags.open === true;
+  // --open implies --standalone: a bare embed fragment is a poor page to open.
+  const standalone = parsed.flags.standalone === true || open;
+
+  if (open && outputFlag === "-") {
+    throw new CliError("INVALID_ARGUMENT", "--open cannot be combined with -o - (stdout)", 2, [
+      {
+        path: "flag:--open",
+        message: "nothing is written to disk, so there is no file to open",
+        hint: "drop --open, or pass a file path (or no -o) so tk2 can open the written file",
+      },
+    ]);
+  }
 
   let theme: ThemeMode = "auto";
   if (themeFlag !== undefined) {
@@ -123,12 +137,16 @@ export function runGrid(argv: string[]): GridResult | null | string {
     throw new CliError("IO_WRITE_ERROR", `Failed to write output "${outPath}": ${msg}`, 1);
   }
 
+  const openOutcome = open ? await openFile(outPath) : undefined;
+
   return {
     schema: SCHEMA_GRID_RESULT,
     ok: true,
     path: outPath,
+    url: fileUrl(outPath),
     width: dims?.width ?? null,
     height: dims?.height ?? null,
     bytes: Buffer.byteLength(rendered, "utf8"),
+    ...openOutcome,
   };
 }

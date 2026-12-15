@@ -10,7 +10,7 @@ tk2 skills install     # installs /tk2 globally for your agents
 tk2 doctor             # verifies runtime, Pele rendering, skill & PATH
 ```
 
-Requires Node.js >= 20 or Bun >= 1.4.5. The package has two runtime dependencies (`pele`, `yaml`), no install scripts, and makes no network calls at runtime. Agents: follow [agent-install.md](agent-install.md); audit details are in [on-your-machine.md](on-your-machine.md).
+Requires Node.js >= 20 or Bun >= 1.4.5. The package has two runtime dependencies (`pele`, `yaml`), no install scripts, and makes no network calls at runtime. The only process it ever spawns is the OS file opener, and only when you pass `--open`. Agents: follow [agent-install.md](agent-install.md); audit details are in [on-your-machine.md](on-your-machine.md).
 
 ## Global rules
 
@@ -33,6 +33,9 @@ tk2 render examples/architecture-brief.yaml --standalone -o /tmp/brief.html
 
 # Themed standalone SVG for PRs or Markdown docs
 tk2 render examples/uml-sequence.yaml --format svg --theme light -o /tmp/sequence.svg
+
+# Write the page and open it in the default browser (plain terminal, no viewer)
+tk2 render examples/architecture-brief.yaml --open
 ```
 
 | Flag | Values | Default | Description |
@@ -42,13 +45,24 @@ tk2 render examples/uml-sequence.yaml --format svg --theme light -o /tmp/sequenc
 | `--standalone` | boolean | `false` | Adds full-page canvas padding and a Light/Dark toggle button. |
 | `--theme` | `auto` \| `light` \| `dark` | spec `theme` or `auto` | Color theme (`svg` defaults to `light`). |
 | `--lang` | `en` \| `es` \| `pt` \| `fr` | spec `lang` or `en` | Overrides UI chrome language (`Copy`, `Recommended`, `Unchanged`, `Action`, etc.). |
+| `--open` | boolean | `false` | After writing the file, open it with the OS opener (`open` on macOS, `xdg-open` on Linux and other Unix, `start` on Windows), detached. Implies `--standalone` for `--format html`; with `--format svg` it opens the SVG file. Cannot be combined with `-o -`. |
+
+#### `--open`
+
+`--open` is for a plain terminal with no viewer: the agent writes the page, the OS shows it, and the reply links the `url`. Behavior:
+
+- Without `--open`, nothing is spawned and stdout is unchanged apart from the additive `url` field.
+- The result stays exactly one JSON object on `stdout`. The opener's own output is discarded.
+- A missing or failing opener never fails the render. Exit code stays `0`, and the payload carries `"opened": false` plus a short one-line `"openError"`. On success it carries `"opened": true`. `opened` and `openError` are absent without `--open`.
+- `-o -` writes nothing to disk, so `--open -o -` exits `2` with `INVALID_ARGUMENT`.
 
 Success payload (`tk2.render-result/1`):
 
 ```json
 {
   "schema": "tk2.render-result/1",
-  "path": "/tmp/tk2-a1b2c3.html",
+  "path": "/tmp/tk2/where-should-the-new-share-button-go-a1b2c3d4.html",
+  "url": "file:///tmp/tk2/where-should-the-new-share-button-go-a1b2c3d4.html",
   "format": "html",
   "theme": "auto",
   "lang": "en",
@@ -58,13 +72,25 @@ Success payload (`tk2.render-result/1`):
 }
 ```
 
+`url` is the absolute `file://` URL of `path`, percent-encoded for spaces and non-ASCII characters; paste it into a reply as a clickable link. With `--open`, the payload also carries `"opened": true` (or `"opened": false, "openError": "..."`).
+
+**Schema versioning.** Adding `url`, `opened`, and `openError` is additive, so the result schemas stay `tk2.render-result/1` and `tk2.grid-result/1` (no version bump). Consumers must ignore fields they do not know. A rename, removal, or type change of an existing field would be a new `/2`.
+
 ### `tk2 grid <image-path>`
 
 Overlays a labeled 10×10 (`0–100%`) coordinate ruler on any local screenshot and reports its detected pixel dimensions (`width`, `height`) so an agent can place `annotate` markers accurately without guessing.
 
 ```bash
 tk2 grid ./screenshot.png
+tk2 grid ./screenshot.png --open   # also open the calibrated page in the browser
 ```
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `-o, --output` | temp file | Output HTML path, or `-` to stream raw HTML to `stdout`. |
+| `--theme` | `auto` | `auto`, `light`, or `dark`. |
+| `--standalone` | `false` | Adds the page header and Light/Dark toggle. |
+| `--open` | `false` | Open the written page with the OS opener, as for `render`. Implies `--standalone`. Cannot be combined with `-o -`. |
 
 Success payload (`tk2.grid-result/1`):
 
@@ -73,6 +99,7 @@ Success payload (`tk2.grid-result/1`):
   "schema": "tk2.grid-result/1",
   "ok": true,
   "path": "/tmp/tk2/grid-screenshot-a1b2c3d4.html",
+  "url": "file:///tmp/tk2/grid-screenshot-a1b2c3d4.html",
   "width": 1329,
   "height": 1022,
   "bytes": 248120

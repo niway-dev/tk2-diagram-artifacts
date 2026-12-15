@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync, lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -37,9 +46,13 @@ interface RunOutput {
   stderr: string;
 }
 
-function runTk2(args: string[], options?: { stdin?: string; cwd?: string }): RunOutput {
-  const proc = Bun.spawnSync(["bun", "run", CLI_ENTRY, ...args], {
+function runTk2(
+  args: string[],
+  options?: { stdin?: string; cwd?: string; env?: Record<string, string> },
+): RunOutput {
+  const proc = Bun.spawnSync([process.execPath, "run", CLI_ENTRY, ...args], {
     cwd: options?.cwd ?? REPO_ROOT,
+    env: options?.env ? { ...process.env, ...options.env } : process.env,
     stdin: options?.stdin !== undefined ? new TextEncoder().encode(options.stdin) : undefined,
     stdout: "pipe",
     stderr: "pipe",
@@ -406,5 +419,139 @@ blocks:
     const err = JSON.parse(unknownRes.stderr);
     expect(err.schema).toBe("tk2.error/1");
     expect(err.code).toBe("UNKNOWN_COMMAND");
+  });
+  describe("--open", () => {
+    const posix = process.platform !== "win32";
+    const openerName = process.platform === "darwin" ? "open" : "xdg-open";
+
+    // A fake OS opener on a private PATH: records its argument instead of launching anything.
+    function fakeOpenerEnv(): { env: Record<string, string>; marker: string } {
+      const dir = makeTempDir("tk2-opener-");
+      const marker = join(dir, "opened.txt");
+      const script = join(dir, openerName);
+      writeFileSync(script, `#!/bin/sh\nprintf '%s' "$1" > "${marker}"\n`, "utf8");
+      chmodSync(script, 0o755);
+      return { env: { PATH: dir }, marker };
+    }
+
+    function emptyPathEnv(): Record<string, string> {
+      return { PATH: makeTempDir("tk2-nopath-") };
+    }
+
+    test("render adds an absolute, percent-encoded file:// url without --open and spawns nothing", () => {
+      const dir = makeTempDir("tk2-url-");
+      const spaced = join(dir, "my docs");
+      mkdirSync(spaced);
+      const out = join(spaced, "café #1.html");
+      const { env, marker } = fakeOpenerEnv();
+
+      const res = runTk2(["render", "-", "-o", out], { stdin: SAMPLE_SPEC, env });
+      expect(res.exitCode).toBe(0);
+      expect(res.stderr).toBe("");
+      const payload = JSON.parse(res.stdout);
+      expect(payload.path).toBe(out);
+      expect(payload.url).toBe(`file://${dir}/my%20docs/caf%C3%A9%20%231.html`);
+      expect("opened" in payload).toBe(false);
+      expect("openError" in payload).toBe(false);
+      expect(existsSync(marker)).toBe(false);
+    });
+
+    test.skipIf(!posix)("render --open launches the opener on a standalone page", () => {
+      const out = join(makeTempDir("tk2-open-"), "brief.html");
+      const { env, marker } = fakeOpenerEnv();
+
+      const res = runTk2(["render", "-", "-o", out, "--open"], { stdin: SAMPLE_SPEC, env });
+      expect(res.exitCode).toBe(0);
+      expect(res.stderr).toBe("");
+      expect(res.stdout.trim().split("\n")).toHaveLength(1);
+      const payload = JSON.parse(res.stdout);
+      expect(payload.opened).toBe(true);
+      expect("openError" in payload).toBe(false);
+      expect(readFileSync(marker, "utf8")).toBe(out);
+      // --open implies --standalone for html.
+      expect(readFileSync(out, "utf8")).toContain('id="tk-theme-toggle"');
+    });
+
+    test.skipIf(!posix)("render --format svg --open opens the SVG file", () => {
+      const out = join(makeTempDir("tk2-open-"), "sequence.svg");
+      const { env, marker } = fakeOpenerEnv();
+
+      const res = runTk2(["render", "-", "--format", "svg", "-o", out, "--open"], {
+        stdin: SAMPLE_SPEC,
+        env,
+      });
+      expect(res.exitCode).toBe(0);
+      const payload = JSON.parse(res.stdout);
+      expect(payload.format).toBe("svg");
+      expect(payload.opened).toBe(true);
+      expect(readFileSync(marker, "utf8")).toBe(out);
+    });
+
+    test("a missing opener never fails the render", () => {
+      const out = join(makeTempDir("tk2-open-"), "brief.html");
+
+      const res = runTk2(["render", "-", "-o", out, "--open"], {
+        stdin: SAMPLE_SPEC,
+        env: emptyPathEnv(),
+      });
+      expect(res.exitCode).toBe(0);
+      expect(res.stderr).toBe("");
+      expect(res.stdout.trim().split("\n")).toHaveLength(1);
+      const payload = JSON.parse(res.stdout);
+      expect(payload.schema).toBe("tk2.render-result/1");
+      expect(payload.ok).toBe(true);
+      expect(payload.opened).toBe(false);
+      expect(typeof payload.openError).toBe("string");
+      expect(payload.openError.length).toBeGreaterThan(0);
+      expect(existsSync(out)).toBe(true);
+    });
+
+    test("--open cannot be combined with -o - (nothing to open)", () => {
+      const res = runTk2(["render", "-", "-o", "-", "--open"], { stdin: SAMPLE_SPEC });
+      expect(res.exitCode).toBe(2);
+      expect(res.stdout).toBe("");
+      const err = JSON.parse(res.stderr);
+      expect(err.schema).toBe("tk2.error/1");
+      expect(err.code).toBe("INVALID_ARGUMENT");
+    });
+
+    test.skipIf(!posix)("grid adds url and --open launches the opener", () => {
+      const dir = makeTempDir("tk2-grid-open-");
+      const svgPath = join(dir, "mock.svg");
+      writeFileSync(
+        svgPath,
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><rect width="100" height="50"/></svg>',
+        "utf8",
+      );
+      const out = join(dir, "grid.html");
+
+      const plain = runTk2(["grid", svgPath, "-o", out]);
+      expect(plain.exitCode).toBe(0);
+      const plainPayload = JSON.parse(plain.stdout);
+      expect(plainPayload.url).toBe(`file://${out}`);
+      expect("opened" in plainPayload).toBe(false);
+
+      const { env, marker } = fakeOpenerEnv();
+      const res = runTk2(["grid", svgPath, "-o", out, "--open"], { env });
+      expect(res.exitCode).toBe(0);
+      const payload = JSON.parse(res.stdout);
+      expect(payload.schema).toBe("tk2.grid-result/1");
+      expect(payload.opened).toBe(true);
+      expect(readFileSync(marker, "utf8")).toBe(out);
+
+      const failed = runTk2(["grid", svgPath, "-o", out, "--open"], { env: emptyPathEnv() });
+      expect(failed.exitCode).toBe(0);
+      const failedPayload = JSON.parse(failed.stdout);
+      expect(failedPayload.opened).toBe(false);
+      expect(typeof failedPayload.openError).toBe("string");
+    });
+
+    test("tk2 --help, render --help and grid --help list --open", () => {
+      for (const args of [["--help"], ["render", "--help"], ["grid", "--help"]]) {
+        const res = runTk2(args);
+        expect(res.exitCode).toBe(0);
+        expect(res.stdout).toContain("--open");
+      }
+    });
   });
 });

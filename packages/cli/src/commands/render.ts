@@ -14,6 +14,7 @@ import { HELP_TEXT, parseFlags } from "../args.ts";
 import { CliError, SCHEMA_RENDER_RESULT, THEMES, type RenderResult } from "../formats.ts";
 import { MIME_BY_EXT, readImageDimensions } from "../image-size.ts";
 import { readInputText } from "../io.ts";
+import { fileUrl, openFile } from "../open.ts";
 
 function slugify(input: string): string {
   const cleaned = input
@@ -117,6 +118,7 @@ export async function runRender(argv: string[]): Promise<RenderResult | null | s
     theme: { type: "string", short: "t" },
     lang: { type: "string", short: "l" },
     standalone: { type: "boolean" },
+    open: { type: "boolean" },
     help: { type: "boolean", short: "h" },
   });
 
@@ -146,7 +148,17 @@ export async function runRender(argv: string[]): Promise<RenderResult | null | s
   const formatFlag = typeof parsed.flags.format === "string" ? parsed.flags.format : undefined;
   const themeFlag = typeof parsed.flags.theme === "string" ? parsed.flags.theme : undefined;
   const langFlag = typeof parsed.flags.lang === "string" ? parsed.flags.lang : undefined;
-  const standalone = parsed.flags.standalone === true;
+  const open = parsed.flags.open === true;
+
+  if (open && outputFlag === "-") {
+    throw new CliError("INVALID_ARGUMENT", "--open cannot be combined with -o - (stdout)", 2, [
+      {
+        path: "flag:--open",
+        message: "nothing is written to disk, so there is no file to open",
+        hint: "drop --open, or pass a file path (or no -o) so tk2 can open the written file",
+      },
+    ]);
+  }
 
   let format: "html" | "svg";
   if (formatFlag !== undefined) {
@@ -165,6 +177,9 @@ export async function runRender(argv: string[]): Promise<RenderResult | null | s
   } else {
     format = "html";
   }
+
+  // --open implies --standalone for html: a bare embed fragment is a poor page to open.
+  const standalone = parsed.flags.standalone === true || (open && format === "html");
 
   let themeOverride: ThemeMode | undefined;
   if (themeFlag !== undefined) {
@@ -270,15 +285,19 @@ export async function runRender(argv: string[]): Promise<RenderResult | null | s
     throw new CliError("IO_WRITE_ERROR", `Failed to write output "${outPath}": ${msg}`, 1);
   }
 
+  const openOutcome = open ? await openFile(outPath) : undefined;
+
   return {
     schema: SCHEMA_RENDER_RESULT,
     ok: true,
     path: outPath,
+    url: fileUrl(outPath),
     format,
     theme: effectiveTheme,
     lang: effectiveLang,
     blocks: blockCount,
     diagrams: diagramCount,
     bytes: Buffer.byteLength(rendered, "utf8"),
+    ...openOutcome,
   };
 }

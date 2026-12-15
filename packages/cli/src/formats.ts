@@ -38,21 +38,33 @@ export interface RenderResult {
   schema: typeof SCHEMA_RENDER_RESULT;
   ok: true;
   path: string;
+  /** Absolute, percent-encoded `file://` URL of `path`. */
+  url: string;
   format: "html" | "svg";
   theme: ThemeMode;
   lang: string;
   blocks: number;
   diagrams: number;
   bytes: number;
+  /** Present only with `--open`: whether the OS opener launched. */
+  opened?: boolean;
+  /** Present only when `--open` failed: short reason. */
+  openError?: string;
 }
 
 export interface GridResult {
   schema: typeof SCHEMA_GRID_RESULT;
   ok: true;
   path: string;
+  /** Absolute, percent-encoded `file://` URL of `path`. */
+  url: string;
   width: number | null;
   height: number | null;
   bytes: number;
+  /** Present only with `--open`: whether the OS opener launched. */
+  opened?: boolean;
+  /** Present only when `--open` failed: short reason. */
+  openError?: string;
 }
 
 export interface ValidateResult {

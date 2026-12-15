@@ -120,6 +120,10 @@ Global options:
   -h, --help          Show help for tk2 or a subcommand
   -v, --version       Print CLI version
 
+Per-command options worth knowing:
+  --open              (render, grid) Open the written file in the default browser/app;
+                      implies --standalone for html. Spawns the OS opener only when passed.
+
 Contract:
   Stdout emits one versioned JSON object per command (except 'render -o -').
   Errors emit tk2.error/1 JSON to stderr (exit 2: usage/validation, exit 1: IO/engine).`,
@@ -133,6 +137,9 @@ Options:
   -t, --theme <auto|light|dark>  Theme override (default: spec theme or auto)
   -l, --lang <lang>         UI chrome locale (en, es, pt, fr)
   --standalone              Include standalone page header and Light/Dark theme toggle
+  --open                    Open the written file in the default app/browser (open, xdg-open,
+                            or start). Implies --standalone for html. A failed opener never
+                            fails the render: see "opened"/"openError" in the JSON result
   -h, --help                Show this help message`,
 
   grid: `Usage:
@@ -145,6 +152,8 @@ Options:
   -o, --output <path|->         Output HTML file path, or '-' to stream to stdout
   -t, --theme <auto|light|dark> Theme override (default: auto)
   --standalone                  Include standalone page header and Light/Dark toggle
+  --open                        Open the written file in the default browser; implies
+                                --standalone. A failed opener never fails the command
   -h, --help                    Show this help message`,
 
   validate: `Usage:

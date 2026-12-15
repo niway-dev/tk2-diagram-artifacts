@@ -51,7 +51,7 @@ export async function runCli(argv: string[]): Promise<number> {
         result = await runRender(rest);
         break;
       case "grid":
-        result = runGrid(rest);
+        result = await runGrid(rest);
         break;
       case "validate":
         result = await runValidate(rest);

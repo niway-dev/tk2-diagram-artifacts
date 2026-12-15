@@ -3,7 +3,8 @@
 Agent-first, local-first CLI that compiles compact YAML specs (~20 lines) into
 self-contained visual artifacts: Light/Dark HTML pages, UI wireframes,
 annotated screenshots, and crisp [Pele](https://www.npmjs.com/package/pele)
-SVG diagrams. Everything renders on your machine; no network, no browser.
+SVG diagrams. Everything renders on your machine; no network. The only process
+it ever spawns is your OS file opener, and only when you pass `--open`.
 
 Runs on Node >= 20 and Bun. Two runtime dependencies (`pele`, `yaml`), zero
 install scripts.
@@ -35,6 +36,7 @@ YAML
 tk2 validate spec.yaml      # check the spec, get structured issues on failure
 tk2 render spec.yaml        # writes the HTML artifact, prints tk2.render-result/1 JSON
 tk2 render - < spec.yaml    # read the spec from stdin
+tk2 render spec.yaml --open # also open the page in your default browser
 tk2 schema [blockKind]      # block reference for agents
 ```
 

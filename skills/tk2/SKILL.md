@@ -78,6 +78,7 @@ Use the `path` returned by `tk2 render -`:
 | **T3 Code** | Call `html_preview(path: "<path>")`, verify layout & console, then `html_render(path: "<path>", height: <contentHeight>)`. Never inline raw HTML. |
 | **Threadbear / HTML artifact hosts** | Pass the static HTML file at `path` directly to the host artifact viewer. |
 | **PRs, issues, Markdown docs** | Run `tk2 render - --format svg -o diagram.svg` (or pass a `.mmd` file) and embed the themed standalone SVG. |
+| **Plain terminal** (not T3 Code, not an artifact host) | Run `tk2 render - --open`: it writes a standalone page, opens it in the default browser, and returns `url`. Reply with that `file://` link (even if `opened` is `false`). |
 | **Standalone browser / sharing** | Run `tk2 render - --standalone -o /tmp/brief.html` for a self-contained page with a Light/Dark toggle. |
 
 In your text reply, add only context the visual does not cover—never repeat the title, subtitle, or table.
