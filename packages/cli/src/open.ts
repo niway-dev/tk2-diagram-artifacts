@@ -102,6 +102,13 @@ export const spawnDetached: Spawner = (spec) =>
 export async function openFile(file: string, deps: OpenDeps = {}): Promise<OpenOutcome> {
   const platform = deps.platform ?? process.platform;
   const spawner = deps.spawner ?? spawnDetached;
+  // cmd expands %VAR% even inside double quotes, so such a path would reach `start` rewritten.
+  if (platform === "win32" && /[%"]/.test(file)) {
+    return {
+      opened: false,
+      openError: 'path contains "%" or a quote, which cmd cannot open safely',
+    };
+  }
   try {
     const outcome = await spawner(openerFor(platform, file));
     return outcome.ok ? { opened: true } : { opened: false, openError: shortError(outcome.error) };

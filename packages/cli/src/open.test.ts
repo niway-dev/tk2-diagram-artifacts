@@ -48,6 +48,20 @@ describe("openFile", () => {
     expect(calls).toEqual([{ command: "xdg-open", args: ["/tmp/a.html"] }]);
   });
 
+  test("refuses to hand cmd a Windows path it would re-interpret (%VAR% expansion)", async () => {
+    let called = false;
+    const outcome = await openFile("C:\\x\\%PATH%.html", {
+      platform: "win32",
+      spawner: async () => {
+        called = true;
+        return { ok: true };
+      },
+    });
+    expect(called).toBe(false);
+    expect(outcome.opened).toBe(false);
+    expect(outcome.openError).toContain("cmd");
+  });
+
   test("reports opened: false with a short openError when the spawner fails", async () => {
     const outcome = await openFile("/tmp/a.html", {
       platform: "linux",

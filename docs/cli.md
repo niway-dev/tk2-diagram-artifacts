@@ -10,7 +10,7 @@ tk2 skills install     # installs /tk2 globally for your agents
 tk2 doctor             # verifies runtime, Pele rendering, skill & PATH
 ```
 
-Requires Node.js >= 20 or Bun >= 1.4.5. The package has two runtime dependencies (`pele`, `yaml`), no install scripts, and makes no network calls at runtime. The only process it ever spawns is the OS file opener, and only when you pass `--open`. Agents: follow [agent-install.md](agent-install.md); audit details are in [on-your-machine.md](on-your-machine.md).
+Requires Node.js >= 20 or Bun >= 1.4.5. The package has two runtime dependencies (`pele`, `yaml`), no install scripts, and makes no network calls at runtime. In the published package, the only process it spawns is the OS file opener, and only when you pass `--open`. Agents: follow [agent-install.md](agent-install.md); audit details are in [on-your-machine.md](on-your-machine.md).
 
 ## Global rules
 

@@ -16,7 +16,7 @@ The only network activity is the npm registry download when you run `npm i -g tk
 - Linux and other Unix: `xdg-open <file>`
 - Windows: `cmd /d /s /c start "" "<file>"` (`start` is a `cmd` builtin)
 
-That opener is the only process `tk2` may spawn. Without `--open`, nothing is spawned. The opener may start your browser, which is your machine's own behavior; `tk2` itself still makes no network request. A missing or failing opener is reported in the JSON result and never fails the command.
+In the published package, that opener is the only process `tk2` may spawn (the contributor-only `bin/tk2.js` fallback for an unbuilt checkout runs `bun`). Without `--open`, nothing is spawned. The opener may start your browser, which is your machine's own behavior; `tk2` itself still makes no network request. A missing or failing opener is reported in the JSON result and never fails the command.
 
 ## Install scripts
 

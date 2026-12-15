@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 const REPO_ROOT = resolve(import.meta.dir, "..");
 const CLI_ENTRY = join(REPO_ROOT, "packages", "cli", "src", "cli.ts");
@@ -438,23 +438,26 @@ blocks:
       return { PATH: makeTempDir("tk2-nopath-") };
     }
 
-    test("render adds an absolute, percent-encoded file:// url without --open and spawns nothing", () => {
-      const dir = makeTempDir("tk2-url-");
-      const spaced = join(dir, "my docs");
-      mkdirSync(spaced);
-      const out = join(spaced, "café #1.html");
-      const { env, marker } = fakeOpenerEnv();
+    test.skipIf(!posix)(
+      "render adds an absolute, percent-encoded file:// url without --open and spawns nothing",
+      () => {
+        const dir = makeTempDir("tk2-url-");
+        const spaced = join(dir, "my docs");
+        mkdirSync(spaced);
+        const out = join(spaced, "café #1.html");
+        const { env, marker } = fakeOpenerEnv();
 
-      const res = runTk2(["render", "-", "-o", out], { stdin: SAMPLE_SPEC, env });
-      expect(res.exitCode).toBe(0);
-      expect(res.stderr).toBe("");
-      const payload = JSON.parse(res.stdout);
-      expect(payload.path).toBe(out);
-      expect(payload.url).toBe(`file://${dir}/my%20docs/caf%C3%A9%20%231.html`);
-      expect("opened" in payload).toBe(false);
-      expect("openError" in payload).toBe(false);
-      expect(existsSync(marker)).toBe(false);
-    });
+        const res = runTk2(["render", "-", "-o", out], { stdin: SAMPLE_SPEC, env });
+        expect(res.exitCode).toBe(0);
+        expect(res.stderr).toBe("");
+        const payload = JSON.parse(res.stdout);
+        expect(payload.path).toBe(out);
+        expect(payload.url).toBe(`file://${dir}/my%20docs/caf%C3%A9%20%231.html`);
+        expect("opened" in payload).toBe(false);
+        expect("openError" in payload).toBe(false);
+        expect(existsSync(marker)).toBe(false);
+      },
+    );
 
     test.skipIf(!posix)("render --open launches the opener on a standalone page", () => {
       const out = join(makeTempDir("tk2-open-"), "brief.html");
@@ -484,6 +487,21 @@ blocks:
       const payload = JSON.parse(res.stdout);
       expect(payload.format).toBe("svg");
       expect(payload.opened).toBe(true);
+      expect(readFileSync(marker, "utf8")).toBe(out);
+    });
+
+    const nodeCli = join(REPO_ROOT, "packages", "cli", "dist", "cli.js");
+    test.skipIf(!posix || !existsSync(nodeCli))("the built CLI under Node opens too", () => {
+      const out = join(makeTempDir("tk2-open-"), "brief.html");
+      const { env, marker } = fakeOpenerEnv();
+      const proc = Bun.spawnSync(["node", nodeCli, "render", "-", "-o", out, "--open"], {
+        stdin: new TextEncoder().encode(SAMPLE_SPEC),
+        env: { ...process.env, ...env, PATH: `${env.PATH}:${dirname(Bun.which("node") ?? "")}` },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(proc.exitCode).toBe(0);
+      expect(JSON.parse(new TextDecoder().decode(proc.stdout)).opened).toBe(true);
       expect(readFileSync(marker, "utf8")).toBe(out);
     });
 

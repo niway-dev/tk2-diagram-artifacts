@@ -4,7 +4,7 @@ Agent-first, local-first CLI that compiles compact YAML specs (~20 lines) into
 self-contained visual artifacts: Light/Dark HTML pages, UI wireframes,
 annotated screenshots, and crisp [Pele](https://www.npmjs.com/package/pele)
 SVG diagrams. Everything renders on your machine; no network. The only process
-it ever spawns is your OS file opener, and only when you pass `--open`.
+it spawns is your OS file opener, and only when you pass `--open`.
 
 Runs on Node >= 20 and Bun. Two runtime dependencies (`pele`, `yaml`), zero
 install scripts.
