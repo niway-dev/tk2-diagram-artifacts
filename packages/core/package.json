@@ -1,6 +1,6 @@
 {
   "name": "@tk2/core",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Core compiler for tk2 visual artifacts (Pele + Calma design system).",
   "license": "MIT",
   "type": "module",
