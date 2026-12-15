@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/niway-dev/tk2-diagram-artifacts/compare/v0.3.0...v0.4.0) (2026-12-15)
+
+
+### Features
+
+* **cli:** open rendered HTML from a plain terminal with --open ([#7](https://github.com/niway-dev/tk2-diagram-artifacts/issues/7)) ([d7b9a39](https://github.com/niway-dev/tk2-diagram-artifacts/commit/d7b9a39fed658db915bc7ab5ba79427006555b5e))
+
 ## [0.3.0](https://github.com/niway-dev/tk2-diagram-artifacts/compare/v0.2.0...v0.3.0) (2026-12-14)
 
 

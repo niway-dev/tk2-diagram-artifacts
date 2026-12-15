@@ -1,6 +1,6 @@
 {
   "name": "tk2-cli",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": false,
   "description": "Agent-first, local-first CLI for compiling compact YAML specs into Calma visual artifacts, UI wireframes, annotated screenshots, and Pele diagrams.",
   "license": "MIT",

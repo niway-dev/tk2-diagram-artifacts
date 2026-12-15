@@ -1,7 +1,7 @@
 {
   "name": "tk2-diagram-artifacts",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Local-first, agent-first diagram and visual artifact monorepo powered by Pele and Calma.",
   "license": "MIT",
   "type": "module",
