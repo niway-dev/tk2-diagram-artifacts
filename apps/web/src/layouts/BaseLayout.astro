@@ -4,7 +4,7 @@ import "../styles/calma.css";
 interface Props {
   title: string;
   description?: string;
-  activeNav?: "home" | "playground" | "benchmarks" | "docs" | "blog";
+  activeNav?: "home" | "playground" | "benchmarks" | "docs";
   wide?: boolean;
 }
 
@@ -60,7 +60,6 @@ const {
         <a href="/playground" class:list={[{ "is-active": activeNav === "playground" }]}>Playground</a>
         <a href="/benchmarks" class:list={[{ "is-active": activeNav === "benchmarks" }]}>Benchmarks</a>
         <a href="/docs" class:list={[{ "is-active": activeNav === "docs" }]}>Docs</a>
-        <a href="/blog" class:list={[{ "is-active": activeNav === "blog" }]}>Blog</a>
         <a
           href="https://github.com/niway-dev/tk2-diagram-artifacts"
           target="_blank"
@@ -149,7 +148,6 @@ const {
           <a href="/playground">Playground</a>
           <a href="/benchmarks">Benchmarks</a>
           <a href="/docs">Docs</a>
-          <a href="/blog">Blog</a>
           <a
             href="https://github.com/niway-dev/tk2-diagram-artifacts"
             target="_blank"

@@ -23,7 +23,6 @@
   <text x="690" y="30" class="muted" font-size="12.5" font-weight="500">Home</text>
   <text x="748" y="30" class="accent" font-size="12.5" font-weight="600">Playground</text>
   <text x="832" y="30" class="muted" font-size="12.5" font-weight="500">Docs</text>
-  <text x="884" y="30" class="muted" font-size="12.5" font-weight="500">Blog</text>
 
   <!-- Header row -->
   <text x="32" y="96" class="ink" font-size="24" font-weight="700">Playground</text>
@@ -93,5 +92,5 @@
   <line x1="0" y1="490" x2="960" y2="490" stroke="#e1e4ea" stroke-width="1" />
   <text x="32" y="518" class="ink" font-size="13" font-weight="700">tk2</text>
   <text x="480" y="518" text-anchor="middle" class="muted" font-size="11.5">Pele + Bun + TS 7 · Local-first · MIT</text>
-  <text x="928" y="518" text-anchor="end" class="muted" font-size="11.5">Playground   Docs   Blog</text>
+  <text x="928" y="518" text-anchor="end" class="muted" font-size="11.5">Playground   Docs</text>
 </svg>

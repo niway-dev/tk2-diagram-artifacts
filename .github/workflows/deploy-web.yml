@@ -39,7 +39,7 @@ jobs:
         working-directory: apps/web/dist
         run: |
           set -euo pipefail
-          for page in index.html playground/index.html docs/index.html blog/index.html 404.html; do
+          for page in index.html playground/index.html docs/index.html 404.html; do
             test -s "$page" || { echo "::error::missing $page"; exit 1; }
           done
 
