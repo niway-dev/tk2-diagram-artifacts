@@ -1,0 +1,5 @@
+# The tk2 blog moved to the personal blog.
+/blog https://cs19.dev/blog/ 301
+/blog/ https://cs19.dev/blog/ 301
+/blog/introducing-tk2 https://cs19.dev/blog/introducing-tk2/ 301
+/blog/introducing-tk2/ https://cs19.dev/blog/introducing-tk2/ 301
